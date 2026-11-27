@@ -1,0 +1,2688 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>МЭИ Комьют — Трекер и аналитика дороги</title>
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="МЭИ Комьют" />
+  <meta name="theme-color" content="#0A0A0F" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <!-- Inline URL-encoded SVG Icon & Manifest (zero external image URLs, no base64) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233B82F6'/%3E%3Cstop offset='55%25' stop-color='%236366F1'/%3E%3Cstop offset='100%25' stop-color='%23A855F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='118' fill='url(%23bg)'/%3E%3Cpath d='M140 162c0-26 21-46 46-46h140c25 0 46 20 46 46v164c0 22-18 40-40 40h-12l20 30h-38l-18-30h-56l-18 30h-38l20-30h-12c-22 0-40-18-40-40V162zm40 18v88h152v-88H180zm24 134a20 20 0 1 0 0 40 20 20 0 0 0 0-40zm104 0a20 20 0 1 0 0 40 20 20 0 0 0 0-40z' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233B82F6'/%3E%3Cstop offset='55%25' stop-color='%236366F1'/%3E%3Cstop offset='100%25' stop-color='%23A855F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='118' fill='url(%23bg)'/%3E%3Cpath d='M140 162c0-26 21-46 46-46h140c25 0 46 20 46 46v164c0 22-18 40-40 40h-12l20 30h-38l-18-30h-56l-18 30h-38l20-30h-12c-22 0-40-18-40-40V162zm40 18v88h152v-88H180zm24 134a20 20 0 1 0 0 40 20 20 0 0 0 0-40zm104 0a20 20 0 1 0 0 40 20 20 0 0 0 0-40z' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <link id="pwa-manifest" rel="manifest" href="" />
+
+  <!-- Fallback Inter font for non-Apple devices -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Inter', 'sans-serif']
+          },
+          colors: {
+            iosBg: '#0A0A0F',
+            iosCard: '#16161E',
+            iosElevated: '#1E1E29'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      background-color: #0A0A0F;
+      color: #F5F5F7;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .safe-top {
+      padding-top: max(14px, var(--sat));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(10px, var(--sab));
+    }
+
+    .main-pad-bottom {
+      padding-bottom: calc(94px + var(--sab));
+    }
+
+    .ios-glass {
+      background: rgba(14, 14, 20, 0.85);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+
+    .tap-btn {
+      transition: transform 0.13s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .tap-btn:active {
+      transform: scale(0.97);
+    }
+
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter {
+      animation: slideFade 0.2s ease-out forwards;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .pulse-dot {
+      animation: pulseSoft 1.4s infinite ease-in-out;
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator,
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+      filter: invert(1) opacity(0.75);
+    }
+
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-[#0A0A0F] text-[#F5F5F7] min-h-screen antialiased selection:bg-blue-500/30">
+
+  <!-- Centered Mobile PWA Shell -->
+  <div class="mx-auto w-full max-w-[460px] min-h-screen flex flex-col bg-[#0A0A0F] relative md:border-x md:border-white/[0.06] shadow-2xl shadow-black">
+
+    <!-- Sticky iOS Glass Header -->
+    <header class="sticky top-0 z-30 ios-glass border-b border-white/[0.07] px-4 pb-3 safe-top">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#3B82F6] via-[#6366F1] to-[#A855F7] flex items-center justify-center shadow-lg shadow-blue-600/20 shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 6v12m8-12v12M4 10h16M4 14h16M5 4h14a2 2 0 012 2v11a3 3 0 01-3 3H6a3 3 0 01-3-3V6a2 2 0 012-2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-[17px] font-extrabold tracking-tight text-white leading-tight truncate">МЭИ Комьют</h1>
+            <p id="header-meta" class="text-[11px] font-medium text-zinc-400 leading-tight mt-0.5 truncate">Загрузка...</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Live Indicator Pill when stopwatch is active -->
+          <button id="header-live-pill" onclick="switchTab('tracker')" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#10B981]/15 border border-[#10B981]/35 text-[#10B981] text-xs font-bold tabular-nums tap-btn">
+            <span class="w-2 h-2 rounded-full bg-[#10B981] pulse-dot"></span>
+            <span id="header-live-clock">00:00</span>
+          </button>
+
+          <!-- Quick Add Manual Trip -->
+          <button onclick="openManualModal()" title="Добавить поездку вручную" class="w-9 h-9 rounded-xl bg-[#16161E] hover:bg-[#1E1E29] border border-white/[0.09] flex items-center justify-center text-zinc-200 tap-btn">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Demo Mode Banner -->
+      <div id="demo-banner" class="hidden mt-2.5 px-3 py-2 rounded-xl bg-[#16161E] border border-[#F59E0B]/30 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-[#F59E0B] shrink-0"></span>
+          <span class="text-[11px] font-semibold text-zinc-200 truncate">Демо-режим (18 поездок)</span>
+        </div>
+        <button onclick="confirmClearDemo()" class="shrink-0 px-2.5 py-1 rounded-lg bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 border border-[#F59E0B]/35 text-[#F59E0B] text-[11px] font-bold tap-btn whitespace-nowrap">
+          Очистить демо и начать с нуля
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-4 pt-4 main-pad-bottom overflow-x-hidden">
+      <section id="view-tracker" class="tab-view"></section>
+      <section id="view-forecast" class="tab-view hidden"></section>
+      <section id="view-stats" class="tab-view hidden"></section>
+      <section id="view-history" class="tab-view hidden"></section>
+    </main>
+
+    <!-- Fixed Bottom iOS Tab Bar (4 Tabs) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[460px] z-30 ios-glass border-t border-white/[0.08] px-2 pt-1.5 safe-bottom">
+      <div class="grid grid-cols-4 gap-1">
+        <button data-tab="tracker" onclick="switchTab('tracker')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl tap-btn">
+          <div class="relative mb-0.5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+            </svg>
+            <span id="tab-live-dot" class="hidden absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#10B981] ring-2 ring-[#0E0E14] pulse-dot"></span>
+          </div>
+          <span class="text-[10.5px] font-semibold">Трекер</span>
+        </button>
+
+        <button data-tab="forecast" onclick="switchTab('forecast')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl tap-btn">
+          <div class="mb-0.5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <span class="text-[10.5px] font-semibold">Прогноз</span>
+        </button>
+
+        <button data-tab="stats" onclick="switchTab('stats')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl tap-btn">
+          <div class="mb-0.5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+          </div>
+          <span class="text-[10.5px] font-semibold">Статистика</span>
+        </button>
+
+        <button data-tab="history" onclick="switchTab('history')" class="nav-tab flex flex-col items-center justify-center py-1.5 rounded-2xl tap-btn">
+          <div class="mb-0.5">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+          </div>
+          <span class="text-[10.5px] font-semibold">История</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Modal: Manual Trip Entry -->
+  <div id="manual-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-[460px] max-h-[92vh] bg-[#16161E] border-t sm:border border-white/10 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base font-bold text-white">Добавить поездку вручную</h2>
+          <p class="text-xs text-zinc-400">Авто-определение метро работает так же</p>
+        </div>
+        <button onclick="closeManualModal()" class="w-8 h-8 rounded-full bg-white/[0.08] flex items-center justify-center text-zinc-300 tap-btn">✕</button>
+      </div>
+      <div id="manual-modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+      <div class="p-4 border-t border-white/[0.08] bg-[#121219] flex gap-2.5 shrink-0 safe-bottom">
+        <button onclick="closeManualModal()" class="flex-1 py-3.5 rounded-2xl bg-white/[0.07] text-zinc-300 font-semibold text-sm tap-btn">Отмена</button>
+        <button onclick="saveManualTrip()" class="flex-[2] py-3.5 rounded-2xl bg-[#10B981] text-black font-extrabold text-sm shadow-lg shadow-[#10B981]/25 tap-btn">Сохранить поездку</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirmation Sheet (no native confirm/alert) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-[400px] bg-[#16161E] border border-white/10 rounded-3xl p-5 shadow-2xl">
+      <h3 id="confirm-title" class="text-lg font-bold text-white">Подтверждение</h3>
+      <p id="confirm-msg" class="text-sm text-zinc-300 mt-2 leading-relaxed"></p>
+      <div class="mt-5 flex gap-2.5">
+        <button onclick="closeConfirmModal()" class="flex-1 py-3 rounded-2xl bg-white/[0.08] text-zinc-200 font-semibold text-sm tap-btn">Отмена</button>
+        <button id="confirm-ok-btn" class="flex-1 py-3 rounded-2xl bg-[#EF4444] text-white font-bold text-sm tap-btn">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-stack" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-32px)] max-w-[428px] pointer-events-none flex flex-col gap-2 safe-top"></div>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input id="json-import-file" type="file" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
+
+  <script>
+    /* =========================================================================
+       1. PWA DATA-URI MANIFEST REGISTRATION
+       ========================================================================= */
+    (function initManifest() {
+      try {
+        const svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%233B82F6'/%3E%3Cstop offset='55%25' stop-color='%236366F1'/%3E%3Cstop offset='100%25' stop-color='%23A855F7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='118' fill='url(%23bg)'/%3E%3Cpath d='M140 162c0-26 21-46 46-46h140c25 0 46 20 46 46v164c0 22-18 40-40 40h-12l20 30h-38l-18-30h-56l-18 30h-38l20-30h-12c-22 0-40-18-40-40V162zm40 18v88h152v-88H180zm24 134a20 20 0 1 0 0 40 20 20 0 0 0 0-40zm104 0a20 20 0 1 0 0 40 20 20 0 0 0 0-40z' fill='%23FFFFFF'/%3E%3C/svg%3E";
+        const manifest = {
+          name: 'МЭИ Комьют — Трекер и аналитика дороги',
+          short_name: 'МЭИ Комьют',
+          description: 'Пошаговый живой трекер поездок в МЭИ и обратно домой',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0A0A0F',
+          theme_color: '#0A0A0F',
+          orientation: 'portrait',
+          icons: [
+            { src: svgIcon, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+            { src: svgIcon, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+          ]
+        };
+        document.getElementById('pwa-manifest').setAttribute(
+          'href',
+          'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest))
+        );
+      } catch (e) {
+        console.warn('Manifest init warning:', e);
+      }
+    })();
+
+    /* =========================================================================
+       2. DOMAIN CONSTANTS & AUTO-DETECTION RULES
+       ========================================================================= */
+    const STORAGE_KEYS = {
+      TRIPS: 'mpei_commute_trips_v2',
+      ACTIVE: 'mpei_commute_active_v2',
+      IS_DEMO: 'mpei_commute_demo_v2',
+      PREFS: 'mpei_commute_prefs_v2'
+    };
+
+    const STOPS_TO_MPEI = [
+      { id: 'vitebskaya', name: 'Витебская ул.', short: 'Витебская', hint: '205, 612, 200' },
+      { id: 'uprava', name: 'Управа Можайского р-на', short: 'Управа Можайского', hint: '232 → Терехово' },
+      { id: 'ivnitsa', name: 'Река Ивница', short: 'Река Ивница', hint: 'Рандом → Вересаева / 205' },
+      { id: 'other_stop', name: 'Другая остановка', short: 'Другая', hint: 'Нестандартная' }
+    ];
+
+    const STOPS_TO_HOME = [
+      { id: 'vitebskaya', name: 'Витебская ул.', short: 'Витебская' },
+      { id: 'uprava', name: 'Управа Можайского р-на', short: 'Управа Можайского' },
+      { id: 'veresaeva', name: 'ул. Вересаева', short: 'ул. Вересаева' },
+      { id: 'ivnitsa', name: 'Река Ивница', short: 'Река Ивница' }
+    ];
+
+    const STRATEGIES = {
+      terekhovo_232: {
+        id: 'terekhovo_232',
+        name: '232 → м. Терехово',
+        short: '232 → Терехово',
+        color: '#3B82F6',
+        badgeBg: 'bg-[#3B82F6]/15 border-[#3B82F6]/40 text-[#60A5FA]',
+        metroHub: 'Терехово',
+        baseMetroMin: { aviamotornaya: 34, lefortovo: 31 }
+      },
+      kuntsevskaya_direct: {
+        id: 'kuntsevskaya_direct',
+        name: '205 / 612 / 200 → м. Кунцевская',
+        short: '205/612/200 → Кунц.',
+        color: '#F59E0B',
+        badgeBg: 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#FBBF24]',
+        metroHub: 'Кунцевская',
+        baseMetroMin: { aviamotornaya: 37, lefortovo: 34 }
+      },
+      veresaeva_random: {
+        id: 'veresaeva_random',
+        name: 'Другой → ул. Вересаева → Кунцевская',
+        short: 'Другой → Вересаева',
+        color: '#A855F7',
+        badgeBg: 'bg-[#A855F7]/15 border-[#A855F7]/40 text-[#C084FC]',
+        metroHub: 'Кунцевская',
+        baseMetroMin: { aviamotornaya: 37, lefortovo: 34 }
+      }
+    };
+
+    const MPEI_STATIONS = {
+      aviamotornaya: { id: 'aviamotornaya', name: 'Авиамоторная', short: 'Авиамоторная' },
+      lefortovo: { id: 'lefortovo', name: 'Лефортово (физра)', short: 'Лефортово' }
+    };
+
+    const STAGE_META = {
+      to_mpei: [
+        { key: 'walk_to_stop', label: 'Иду до остановки', short: 'До ост.', color: '#38BDF8' },
+        { key: 'wait_bus', label: 'Жду автобус', short: 'Ожидание', color: '#F59E0B' },
+        { key: 'ride_bus', label: 'Еду в автобусе', short: 'Автобус', color: '#3B82F6' },
+        { key: 'walk_to_metro', label: 'Иду до метро', short: 'До метро', color: '#A855F7' },
+        { key: 'ride_metro', label: 'Еду в метро', short: 'Метро', color: '#EC4899' },
+        { key: 'wait_classmate', label: 'Жду одногруппника', short: 'Одногрупп.', color: '#EF4444', optional: true },
+        { key: 'walk_to_mpei', label: 'Иду в МЭИ', short: 'До МЭИ', color: '#10B981' }
+      ],
+      to_home: [
+        { key: 'walk_to_metro_home', label: 'Иду до метро', short: 'До метро', color: '#10B981' },
+        { key: 'ride_metro_home', label: 'Еду в метро', short: 'Метро', color: '#EC4899' },
+        { key: 'walk_to_stop_home', label: 'Иду до остановки', short: 'До ост.', color: '#A855F7' },
+        { key: 'wait_bus_home', label: 'Жду автобус', short: 'Ожидание', color: '#EF4444' },
+        { key: 'ride_bus_home', label: 'Еду в автобусе', short: 'Автобус', color: '#3B82F6' },
+        { key: 'walk_home', label: 'Иду до дома', short: 'До дома', color: '#38BDF8' }
+      ]
+    };
+
+    /**
+     * Automatic routing resolver based on chosen bus.
+     * - 232 -> Терехово
+     * - 205, 612, 200 -> Кунцевская
+     * - Другой (random) -> ул. Вересаева -> пешком до м. Кунцевская
+     */
+    function resolveBusAutoRoute(busCategory, customNumber = '') {
+      if (busCategory === '232') {
+        return {
+          busCategory: '232',
+          busDisplay: '232',
+          strategy: 'terekhovo_232',
+          busDestLabel: 'м. Терехово',
+          metroHub: 'Терехово',
+          walkToMetroLabel: 'до м. Терехово',
+          isVeresaeva: false,
+          color: '#3B82F6'
+        };
+      }
+      if (busCategory === '205' || busCategory === '612' || busCategory === '200') {
+        return {
+          busCategory,
+          busDisplay: busCategory,
+          strategy: 'kuntsevskaya_direct',
+          busDestLabel: 'м. Кунцевская',
+          metroHub: 'Кунцевская',
+          walkToMetroLabel: 'от ост. до м. Кунцевская',
+          isVeresaeva: false,
+          color: '#F59E0B'
+        };
+      }
+      const cleanCustom = (customNumber || '').trim();
+      return {
+        busCategory: 'other',
+        busDisplay: cleanCustom ? `Другой (${cleanCustom})` : 'Другой',
+        strategy: 'veresaeva_random',
+        busDestLabel: 'ул. Вересаева',
+        metroHub: 'Кунцевская',
+        walkToMetroLabel: 'от ул. Вересаева до м. Кунцевская',
+        isVeresaeva: true,
+        color: '#A855F7'
+      };
+    }
+
+    function getStopName(id, dir = 'to_mpei') {
+      const list = dir === 'to_mpei' ? STOPS_TO_MPEI : STOPS_TO_HOME;
+      return (list.find(s => s.id === id) || STOPS_TO_MPEI.find(s => s.id === id) || STOPS_TO_HOME.find(s => s.id === id) || { name: id || 'Остановка' }).name;
+    }
+
+    function getBusColor(busCategory) {
+      if (busCategory === '232') return '#3B82F6';
+      if (busCategory === 'other') return '#A855F7';
+      return '#F59E0B';
+    }
+
+    function getBusBadgeClass(busCategory) {
+      if (busCategory === '232') return 'bg-[#3B82F6]/15 border-[#3B82F6]/40 text-[#60A5FA]';
+      if (busCategory === 'other') return 'bg-[#A855F7]/15 border-[#A855F7]/40 text-[#C084FC]';
+      return 'bg-[#F59E0B]/15 border-[#F59E0B]/40 text-[#FBBF24]';
+    }
+
+    /* =========================================================================
+       3. 18 REALISTIC DEMO TRIPS (12 TO MPEI + 6 TO HOME)
+       ========================================================================= */
+    function buildDemoTrips() {
+      const now = Date.now();
+      const day = 86400000;
+      const dt = (daysAgo, h, m) => {
+        const d = new Date(now - daysAgo * day);
+        d.setHours(h, m, 0, 0);
+        return d.getTime();
+      };
+      const m = mins => Math.round(mins * 60);
+
+      const raw = [
+        // --- 12 TRIPS TO MPEI ---
+        // 4x 232 -> Terekhovo
+        {
+          id: 'demo_m1', direction: 'to_mpei', startTime: dt(14, 8, 4),
+          stopId: 'uprava', busCategory: '232', busDisplay: '232', strategy: 'terekhovo_232',
+          metroHub: 'Терехово', isVeresaeva: false, mpeiStation: 'aviamotornaya', pace: 'normal', waitedClassmate: false,
+          stages: { walk_to_stop: m(6.2), wait_bus: m(4.6), ride_bus: m(11.8), walk_to_metro: m(3.5), ride_metro: m(34.1), wait_classmate: 0, walk_to_mpei: m(10.6) }
+        },
+        {
+          id: 'demo_m2', direction: 'to_mpei', startTime: dt(11, 8, 6),
+          stopId: 'uprava', busCategory: '232', busDisplay: '232', strategy: 'terekhovo_232',
+          metroHub: 'Терехово', isVeresaeva: false, mpeiStation: 'aviamotornaya', pace: 'rush', waitedClassmate: true,
+          stages: { walk_to_stop: m(5.8), wait_bus: m(5.4), ride_bus: m(12.4), walk_to_metro: m(3.3), ride_metro: m(33.8), wait_classmate: m(6.5), walk_to_mpei: m(7.8) }
+        },
+        {
+          id: 'demo_m3', direction: 'to_mpei', startTime: dt(7, 9, 52),
+          stopId: 'uprava', busCategory: '232', busDisplay: '232', strategy: 'terekhovo_232',
+          metroHub: 'Терехово', isVeresaeva: false, mpeiStation: 'lefortovo', pace: 'normal', waitedClassmate: false,
+          stages: { walk_to_stop: m(6.4), wait_bus: m(3.9), ride_bus: m(11.5), walk_to_metro: m(3.6), ride_metro: m(31.2), wait_classmate: 0, walk_to_mpei: m(10.9) }
+        },
+        {
+          id: 'demo_m4', direction: 'to_mpei', startTime: dt(3, 8, 2),
+          stopId: 'uprava', busCategory: '232', busDisplay: '232', strategy: 'terekhovo_232',
+          metroHub: 'Терехово', isVeresaeva: false, mpeiStation: 'aviamotornaya', pace: 'normal', waitedClassmate: false,
+          stages: { walk_to_stop: m(6.0), wait_bus: m(6.1), ride_bus: m(12.9), walk_to_metro: m(3.4), ride_metro: m(34.4), wait_classmate: 0, walk_to_mpei: m(10.4) }
+        },
+
+        // 5x 205 / 612 / 200 -> Kuntsevskaya
+        {
+          id: 'demo_m5', direction: 'to_mpei', startTime: dt(13, 7, 56),
+          stopId: 'vitebskaya', busCategory: '205', busDisplay: '205', strategy: 'kuntsevskaya_direct',
+          metroHub: 'Кунцевская', isVeresaeva: false, mpeiStation: 'aviamotornaya', pace: 'normal', waitedClassmate: false,
+          stages: { walk_to_stop: m(4.6), wait_bus: m(6.4), ride_bus: m(13.8), walk_to_metro: m(3.1), ride_metro: m(37.2), wait_classmate: 0, walk_to_mpei: m(10.8) }
+        },
+        {
+          id: 'demo_m6', direction: 'to_mpei', startTime: dt(10, 7, 54),
+          stopId: 'vitebskaya', busCategory: '205', busDisplay: '205', strategy: 'kuntsevskaya_direct',
+          metroHub: 'Кунцевская', isVeresaeva: false, mpeiStation: 'aviamotornaya', pace: 'rush', waitedClassmate: true,
+          stages: { walk_to_stop: m(4.3), wait_bus: m(8.2), ride_bus: m(14.5), walk_to_metro: m(2.9), ride_metro: m(36.9), wait_classmate: m(8.4), walk_to_mpei: m(7.6) }
+        },
+        {
+          id: 'demo_m7', direction: 'to_mpei', startTime: dt(9, 9, 44),
+          stopId: 'vitebskaya', busCategory: '612', busDisplay: '612', strategy: 'kuntsevskaya_direct',
+          metroHub: 'Кунцевская', isVeresaeva: false, mpeiStation: 'lefortovo', pace: 'normal', waitedClassmate: false,
+          stages: { walk_to_stop: m(4.9), wait_bus: m(10.8), ride_bus: m(15.2), walk_to_metro: m(3.3), ride_metro: m(34.3), wait_classmate: 0, walk_to_mpei: m(11.1) }
+        },
+        {
+          id: 'demo_m8', direction: 'to_mpei', startTime: dt(6, 7, 48),
+          stopId: 'vitebskaya', busCategory: '612', busDisplay: '612', strategy: 'kuntsevskaya_direct',
+          metroHub: 'Кунцевская', isVeresaeva: false, mpeiStation: 'aviamotornaya', pace: 'rush', waitedClassmate: true,
+          stages: { walk_to_stop: m(4.5), wait_bus: m(9.6), ride_bus: m(14.9), walk_to_metro: m(3.0), ride_metro: m(37.6), wait_classmate: m(4.8), walk_to_mpei: m(8.0) }
+        },
+        {
+          id: 'demo_m9', direction: 'to_mpei', startTime: dt(4, 9, 42),
+          stopId: 'vitebskaya', busCategory: '200', busDisplay: '200', strategy: 'kuntsevskaya_direct',
+          metroHub: 'Кунцевская', isVeresaeva: false, mpeiStation: 'lefortovo', pace: 'normal', waitedClassmate: false,
+          stages: { walk_to_stop: m(4.8), wait_bus: m(12.2), ride_bus: m(15.6), walk_to_metro: m(3.2), ride_metro: m(33.9), wait_classmate: 0, walk_to_mpei: m(10.7) }
+        },
+
+        // 3x Другой (рандом) -> ул. Вересаева -> пешком до м. Кунцевская
+        {
+          id: 'demo_m10', direction: 'to_mpei', startTime: dt(12, 7, 52),
+          stopId: 'ivnitsa', busCategory: 'other', busDisplay: 'Другой (190)', strategy: 'veresaeva_random',
+          metroHub: 'Кунцевская', isVeresaeva: true, mpeiStation: 'aviamotornaya', pace: 'normal', waitedClassmate: false,
+          stages: { walk_to_stop: m(5.5), wait_bus: m(4.2), ride_bus: m(11.4), walk_to_metro: m(7.4), ride_metro: m(37.1), wait_classmate: 0, walk_to_mpei: m(10.9) }
+        },
+        {
+          id: 'demo_m11', direction: 'to_mpei', startTime: dt(5, 7, 50),
+          stopId: 'ivnitsa', busCategory: 'other', busDisplay: 'Другой (м7)', strategy: 'veresaeva_random',
+          metroHub: 'Кунцевская', isVeresaeva: true, mpeiStation: 'aviamotornaya', pace: 'rush', waitedClassmate: true,
+          stages: { walk_to_stop: m(5.2), wait_bus: m(5.8), ride_bus: m(12.1), walk_to_metro: m(6.8), ride_metro: m(37.4), wait_classmate: m(10.2), walk_to_mpei: m(7.9) }
+        },
+        {
+          id: 'demo_m12', direction: 'to_mpei', startTime: dt(1, 9, 46),
+          stopId: 'vitebskaya', busCategory: 'other', busDisplay: 'Другой', strategy: 'veresaeva_random',
+          metroHub: 'Кунцевская', isVeresaeva: true, mpeiStation: 'lefortovo', pace: 'normal', waitedClassmate: false,
+          stages: { walk_to_stop: m(4.7), wait_bus: m(3.8), ride_bus: m(11.9), walk_to_metro: m(7.2), ride_metro: m(34.1), wait_classmate: 0, walk_to_mpei: m(10.5) }
+        },
+
+        // --- 6 TRIPS TO HOME ---
+        {
+          id: 'demo_h1', direction: 'to_home', startTime: dt(12, 15, 25),
+          mpeiStation: 'aviamotornaya', metroHub: 'Кунцевская', busCategory: '205', busDisplay: '205',
+          strategy: 'kuntsevskaya_direct', homeStopId: 'vitebskaya', isVeresaeva: false, pace: 'normal',
+          stages: { walk_to_metro_home: m(10.4), ride_metro_home: m(37.3), walk_to_stop_home: m(3.4), wait_bus_home: m(15.6), ride_bus_home: m(14.4), walk_home: m(4.7) }
+        },
+        {
+          id: 'demo_h2', direction: 'to_home', startTime: dt(9, 17, 10),
+          mpeiStation: 'lefortovo', metroHub: 'Кунцевская', busCategory: '612', busDisplay: '612',
+          strategy: 'kuntsevskaya_direct', homeStopId: 'vitebskaya', isVeresaeva: false, pace: 'normal',
+          stages: { walk_to_metro_home: m(10.8), ride_metro_home: m(34.5), walk_to_stop_home: m(3.6), wait_bus_home: m(19.8), ride_bus_home: m(16.2), walk_home: m(5.0) }
+        },
+        {
+          id: 'demo_h3', direction: 'to_home', startTime: dt(6, 16, 40),
+          mpeiStation: 'aviamotornaya', metroHub: 'Кунцевская', busCategory: '200', busDisplay: '200',
+          strategy: 'kuntsevskaya_direct', homeStopId: 'vitebskaya', isVeresaeva: false, pace: 'rush',
+          stages: { walk_to_metro_home: m(8.1), ride_metro_home: m(37.8), walk_to_stop_home: m(3.2), wait_bus_home: m(23.4), ride_bus_home: m(15.3), walk_home: m(4.9) }
+        },
+        {
+          id: 'demo_h4', direction: 'to_home', startTime: dt(4, 15, 30),
+          mpeiStation: 'aviamotornaya', metroHub: 'Терехово', busCategory: '232', busDisplay: '232',
+          strategy: 'terekhovo_232', homeStopId: 'uprava', isVeresaeva: false, pace: 'normal',
+          stages: { walk_to_metro_home: m(10.2), ride_metro_home: m(34.2), walk_to_stop_home: m(3.5), wait_bus_home: m(5.1), ride_bus_home: m(12.2), walk_home: m(6.1) }
+        },
+        {
+          id: 'demo_h5', direction: 'to_home', startTime: dt(2, 17, 15),
+          mpeiStation: 'aviamotornaya', metroHub: 'Терехово', busCategory: '232', busDisplay: '232',
+          strategy: 'terekhovo_232', homeStopId: 'uprava', isVeresaeva: false, pace: 'normal',
+          stages: { walk_to_metro_home: m(10.5), ride_metro_home: m(33.9), walk_to_stop_home: m(3.7), wait_bus_home: m(6.8), ride_bus_home: m(12.9), walk_home: m(6.3) }
+        },
+        {
+          id: 'demo_h6', direction: 'to_home', startTime: dt(1, 15, 45),
+          mpeiStation: 'aviamotornaya', metroHub: 'Кунцевская', busCategory: 'other', busDisplay: 'Другой (190)',
+          strategy: 'veresaeva_random', homeStopId: 'veresaeva', isVeresaeva: true, pace: 'normal',
+          stages: { walk_to_metro_home: m(10.3), ride_metro_home: m(37.2), walk_to_stop_home: m(7.1), wait_bus_home: m(10.4), ride_bus_home: m(11.8), walk_home: m(5.6) }
+        }
+      ];
+
+      return raw.map(t => ({
+        ...t,
+        totalSec: Object.values(t.stages).reduce((a, b) => a + (Number(b) || 0), 0)
+      }));
+    }
+
+    /* =========================================================================
+       4. APP STATE & PERSISTENCE
+       ========================================================================= */
+    const state = {
+      activeTab: 'tracker',
+      trips: [],
+      isDemo: false,
+      idleDirection: 'to_mpei',
+      activeSession: null, // persisted live step-by-step tracker
+      customBusText: '',
+      forecast: {
+        targetTime: '09:20',
+        mpeiStation: 'aviamotornaya',
+        pace: 'normal',
+        includeClassmate: false
+      },
+      statsBusChartDir: 'to_mpei',
+      historyDirFilter: 'all',
+      historyBusFilter: 'all',
+      expandedTripId: null,
+      manualDraft: null
+    };
+
+    let liveTickInterval = null;
+    let stackedChart = null;
+    let busChart = null;
+    let confirmActionFn = null;
+
+    function loadState() {
+      try {
+        const rawTrips = localStorage.getItem(STORAGE_KEYS.TRIPS);
+        const rawDemo = localStorage.getItem(STORAGE_KEYS.IS_DEMO);
+        if (rawTrips === null) {
+          state.trips = buildDemoTrips();
+          state.isDemo = true;
+          localStorage.setItem(STORAGE_KEYS.TRIPS, JSON.stringify(state.trips));
+          localStorage.setItem(STORAGE_KEYS.IS_DEMO, 'true');
+        } else {
+          const parsed = JSON.parse(rawTrips);
+          state.trips = Array.isArray(parsed) ? parsed : [];
+          state.isDemo = rawDemo === 'true';
+        }
+
+        const rawActive = localStorage.getItem(STORAGE_KEYS.ACTIVE);
+        if (rawActive) {
+          const sess = JSON.parse(rawActive);
+          if (sess && sess.tripStartTs && sess.stage) {
+            state.activeSession = sess;
+            state.idleDirection = sess.direction || 'to_mpei';
+          }
+        }
+
+        const rawPrefs = localStorage.getItem(STORAGE_KEYS.PREFS);
+        if (rawPrefs) {
+          const p = JSON.parse(rawPrefs);
+          if (p.forecast) state.forecast = { ...state.forecast, ...p.forecast };
+          if (p.idleDirection) state.idleDirection = p.idleDirection;
+        }
+      } catch (e) {
+        console.error('State load error:', e);
+        state.trips = buildDemoTrips();
+        state.isDemo = true;
+      }
+    }
+
+    function persistTrips() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.TRIPS, JSON.stringify(state.trips));
+      } catch (e) {
+        showToast('Ошибка сохранения в память браузера', 'error');
+      }
+    }
+
+    function persistActiveSession() {
+      try {
+        if (state.activeSession) {
+          localStorage.setItem(STORAGE_KEYS.ACTIVE, JSON.stringify(state.activeSession));
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.ACTIVE);
+        }
+      } catch (e) {
+        console.error('Session save error:', e);
+      }
+    }
+
+    function persistPrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PREFS, JSON.stringify({
+          forecast: state.forecast,
+          idleDirection: state.idleDirection
+        }));
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       5. MATH & FORMATTING UTILITIES
+       ========================================================================= */
+    function avg(arr) {
+      if (!arr || !arr.length) return 0;
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function percentile(arr, p) {
+      if (!arr || !arr.length) return 0;
+      const sorted = [...arr].sort((a, b) => a - b);
+      if (sorted.length === 1) return sorted[0];
+      const idx = (p / 100) * (sorted.length - 1);
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      if (lo === hi) return sorted[lo];
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    }
+
+    function fmtMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const mm = Math.floor(s / 60);
+      const ss = s % 60;
+      return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+    }
+
+    function fmtHMM(sec) {
+      const mins = Math.round(Math.max(0, sec) / 60);
+      if (mins < 60) return `${mins} мин`;
+      const h = Math.floor(mins / 60);
+      const r = mins % 60;
+      return r === 0 ? `${h} ч` : `${h} ч ${r} м`;
+    }
+
+    function fmtMin1(sec) {
+      return (Math.max(0, sec) / 60).toFixed(1).replace(/\.0$/, '');
+    }
+
+    function subtractMinFromHHMM(hhmm, mins) {
+      const [h, m] = hhmm.split(':').map(n => parseInt(n, 10));
+      let total = h * 60 + m - Math.round(mins);
+      while (total < 0) total += 1440;
+      total %= 1440;
+      return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+    }
+
+    function fmtDateRu(ts) {
+      const d = new Date(ts);
+      const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      const wd = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+      return `${d.getDate()} ${months[d.getMonth()]} (${wd[d.getDay()]}) • ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function vibrate(pattern) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       6. TOASTS & CUSTOM CONFIRM MODAL
+       ========================================================================= */
+    function showToast(text, type = 'info') {
+      const stack = document.getElementById('toast-stack');
+      const styles = {
+        success: 'bg-[#0F241D]/95 border-[#10B981]/45 text-emerald-100',
+        error: 'bg-[#261216]/95 border-[#EF4444]/45 text-rose-100',
+        info: 'bg-[#1A1A26]/95 border-[#3B82F6]/40 text-zinc-100'
+      };
+      const icons = { success: '✓', error: '!', info: 'i' };
+      const dotColor = { success: 'bg-[#10B981] text-black', error: 'bg-[#EF4444] text-white', info: 'bg-[#3B82F6] text-white' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-2xl border shadow-xl backdrop-blur-md text-xs font-semibold flex items-center gap-2.5 view-enter ${styles[type] || styles.info}`;
+      el.innerHTML = `
+        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-black shrink-0 ${dotColor[type] || dotColor.info}">${icons[type] || 'i'}</span>
+        <span class="leading-snug">${esc(text)}</span>
+      `;
+      stack.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        el.style.transition = 'all 0.22s ease';
+        setTimeout(() => el.remove(), 230);
+      }, 2600);
+    }
+
+    function openConfirmModal({ title, msg, okText = 'Подтвердить', danger = true, onOk }) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      const btn = document.getElementById('confirm-ok-btn');
+      btn.textContent = okText;
+      btn.className = `flex-1 py-3 rounded-2xl text-white font-bold text-sm tap-btn ${danger ? 'bg-[#EF4444]' : 'bg-[#3B82F6]'}`;
+      confirmActionFn = onOk;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmActionFn = null;
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      const fn = confirmActionFn;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    function confirmClearDemo() {
+      openConfirmModal({
+        title: 'Очистить демо-данные?',
+        msg: 'Все 18 демонстрационных поездок будут удалены, чтобы ты начал собирать чистую личную статистику с нуля.',
+        okText: 'Начать с нуля',
+        danger: true,
+        onOk: () => {
+          state.trips = [];
+          state.isDemo = false;
+          localStorage.setItem(STORAGE_KEYS.IS_DEMO, 'false');
+          persistTrips();
+          updateChrome();
+          renderActiveTab();
+          showToast('Демо очищено. Можно начинать реальные замеры!', 'success');
+        }
+      });
+    }
+
+    /* =========================================================================
+       7. NAVIGATION & HEADER CHROME
+       ========================================================================= */
+    function updateChrome() {
+      const banner = document.getElementById('demo-banner');
+      if (state.isDemo && state.trips.length > 0) banner.classList.remove('hidden');
+      else banner.classList.add('hidden');
+
+      const meta = document.getElementById('header-meta');
+      meta.textContent = state.trips.length
+        ? `База: ${state.trips.length} ${pluralTrips(state.trips.length)}`
+        : 'Готов к первому замеру';
+
+      const pill = document.getElementById('header-live-pill');
+      const dot = document.getElementById('tab-live-dot');
+      if (state.activeSession && state.activeSession.stage !== 'review') {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        dot.classList.remove('hidden');
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+        dot.classList.add('hidden');
+      }
+    }
+
+    function pluralTrips(n) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return 'поездка';
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'поездки';
+      return 'поездок';
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`view-${tab}`);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.remove('view-enter');
+        void target.offsetWidth;
+        target.classList.add('view-enter');
+      }
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('text-[#3B82F6]', active);
+        btn.classList.toggle('bg-[#3B82F6]/10', active);
+        btn.classList.toggle('text-zinc-500', !active);
+      });
+
+      renderActiveTab();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function renderActiveTab() {
+      updateChrome();
+      if (state.activeTab === 'tracker') renderTrackerTab();
+      else if (state.activeTab === 'forecast') renderForecastTab();
+      else if (state.activeTab === 'stats') renderStatsTab();
+      else if (state.activeTab === 'history') renderHistoryTab();
+    }
+
+    /* =========================================================================
+       8. TAB 1: STEP-BY-STEP LIVE TRACKER (ZERO PRE-SETUP)
+       ========================================================================= */
+    function startLiveTicker() {
+      if (liveTickInterval) clearInterval(liveTickInterval);
+      liveTickInterval = setInterval(syncLiveClocks, 250);
+    }
+
+    function syncLiveClocks() {
+      const s = state.activeSession;
+      if (!s || s.stage === 'review') return;
+      const now = Date.now();
+      const stageSec = Math.max(0, (now - s.stageStartTs) / 1000);
+      const completedSec = Object.values(s.splits).reduce((a, b) => a + (Number(b) || 0), 0);
+      const totalSec = completedSec + stageSec;
+
+      const hdrClock = document.getElementById('header-live-clock');
+      if (hdrClock) hdrClock.textContent = fmtMMSS(totalSec);
+
+      const stageClock = document.getElementById('tracker-stage-clock');
+      if (stageClock) stageClock.textContent = fmtMMSS(stageSec);
+
+      const totalClock = document.getElementById('tracker-total-clock');
+      if (totalClock) totalClock.textContent = fmtMMSS(totalSec);
+    }
+
+    function setIdleDirection(dir) {
+      state.idleDirection = dir;
+      persistPrefs();
+      renderTrackerTab();
+    }
+
+    function startLiveCommute(direction) {
+      const now = Date.now();
+      state.idleDirection = direction;
+      state.customBusText = '';
+      state.activeSession = {
+        direction,
+        tripStartTs: now,
+        stageStartTs: now,
+        stage: direction === 'to_mpei' ? 'walk_to_stop' : 'walk_to_metro_home',
+        splits: {},
+        meta: {
+          stopId: null,
+          homeStopId: null,
+          busCategory: null,
+          busDisplay: null,
+          strategy: null,
+          busDestLabel: null,
+          metroHub: null,
+          walkToMetroLabel: null,
+          isVeresaeva: false,
+          mpeiStation: 'aviamotornaya',
+          pace: 'normal',
+          waitedClassmate: false
+        },
+        history: [] // Stack for clean Undo
+      };
+      persistPrefs();
+      persistActiveSession();
+      updateChrome();
+      vibrate(20);
+      renderTrackerTab();
+      syncLiveClocks();
+    }
+
+    /**
+     * Push current state to Undo stack, record elapsed seconds for current stage,
+     * apply metadata updates, and move to nextStage.
+     */
+    function transitionStage(nextStage, metaPatch = {}, extraSplits = {}) {
+      const s = state.activeSession;
+      if (!s) return;
+      const now = Date.now();
+      const elapsedSec = Math.max(1, Math.round((now - s.stageStartTs) / 1000));
+
+      // Save deep snapshot for Undo
+      s.history.push({
+        stage: s.stage,
+        stageStartTs: s.stageStartTs,
+        elapsedSec,
+        splits: { ...s.splits },
+        meta: { ...s.meta }
+      });
+
+      s.splits[s.stage] = elapsedSec;
+      Object.assign(s.splits, extraSplits);
+      Object.assign(s.meta, metaPatch);
+
+      s.stage = nextStage;
+      s.stageStartTs = now;
+
+      // If entering review, prepare editable minute values
+      if (nextStage === 'review') {
+        s.reviewMinutes = {};
+        STAGE_META[s.direction].forEach(st => {
+          const sec = s.splits[st.key] || 0;
+          s.reviewMinutes[st.key] = Number((sec / 60).toFixed(1));
+        });
+      }
+
+      persistActiveSession();
+      updateChrome();
+      vibrate(16);
+      renderTrackerTab();
+      syncLiveClocks();
+    }
+
+    function undoStep() {
+      const s = state.activeSession;
+      if (!s || !s.history || s.history.length === 0) return;
+      const prev = s.history.pop();
+      s.stage = prev.stage;
+      s.splits = { ...prev.splits };
+      s.meta = { ...prev.meta };
+      // Continue timer seamlessly from where that previous stage had elapsed
+      s.stageStartTs = Date.now() - (prev.elapsedSec * 1000);
+      delete s.reviewMinutes;
+      persistActiveSession();
+      updateChrome();
+      vibrate(12);
+      renderTrackerTab();
+      syncLiveClocks();
+      showToast('Возврат на предыдущий шаг', 'info');
+    }
+
+    function updateSessionMeta(patch) {
+      if (!state.activeSession) return;
+      Object.assign(state.activeSession.meta, patch);
+      persistActiveSession();
+      renderTrackerTab();
+    }
+
+    function pickToMpeiStop(stopId) {
+      transitionStage('wait_bus', { stopId });
+    }
+
+    function pickToMpeiBus(busCategory) {
+      const customInp = document.getElementById('random-bus-input');
+      const customVal = busCategory === 'other' ? (customInp ? customInp.value.trim() : state.customBusText) : '';
+      const resolved = resolveBusAutoRoute(busCategory, customVal);
+      state.customBusText = '';
+      transitionStage('ride_bus', resolved);
+    }
+
+    function pickToHomeBus(busCategory) {
+      const customInp = document.getElementById('random-bus-input-home');
+      const customVal = busCategory === 'other' ? (customInp ? customInp.value.trim() : state.customBusText) : '';
+      const resolved = resolveBusAutoRoute(busCategory, customVal);
+      // Preserve actual metro exit station chosen on step 3
+      const metroHub = state.activeSession?.meta?.metroHub || resolved.metroHub;
+      state.customBusText = '';
+      transitionStage('ride_bus_home', {
+        busCategory: resolved.busCategory,
+        busDisplay: resolved.busDisplay,
+        strategy: resolved.strategy,
+        isVeresaeva: resolved.isVeresaeva,
+        metroHub
+      });
+    }
+
+    function updateReviewMinute(stageKey, val) {
+      const s = state.activeSession;
+      if (!s || !s.reviewMinutes) return;
+      s.reviewMinutes[stageKey] = Math.max(0, Number(val) || 0);
+      persistActiveSession();
+      const totalMin = Object.values(s.reviewMinutes).reduce((a, b) => a + b, 0);
+      const el = document.getElementById('review-total-display');
+      if (el) el.textContent = fmtHMM(totalMin * 60);
+    }
+
+    function commitReviewedTrip() {
+      const s = state.activeSession;
+      if (!s) return;
+      const finalStages = {};
+      let totalSec = 0;
+
+      STAGE_META[s.direction].forEach(st => {
+        const minVal = s.reviewMinutes ? (Number(s.reviewMinutes[st.key]) || 0) : ((s.splits[st.key] || 0) / 60);
+        const sec = Math.round(minVal * 60);
+        finalStages[st.key] = sec;
+        totalSec += sec;
+      });
+
+      const trip = {
+        id: 'trip_' + Date.now(),
+        direction: s.direction,
+        startTime: s.tripStartTs,
+        stopId: s.meta.stopId,
+        homeStopId: s.meta.homeStopId,
+        busCategory: s.meta.busCategory || '205',
+        busDisplay: s.meta.busDisplay || '205',
+        strategy: s.meta.strategy || 'kuntsevskaya_direct',
+        metroHub: s.meta.metroHub || 'Кунцевская',
+        isVeresaeva: !!s.meta.isVeresaeva,
+        mpeiStation: s.meta.mpeiStation || 'aviamotornaya',
+        pace: s.meta.pace || 'normal',
+        waitedClassmate: s.direction === 'to_mpei' && (finalStages.wait_classmate || 0) > 0,
+        stages: finalStages,
+        totalSec
+      };
+
+      state.trips.unshift(trip);
+      state.activeSession = null;
+      persistTrips();
+      persistActiveSession();
+      updateChrome();
+      vibrate([25, 45, 25]);
+      showToast(`Поездка сохранена! Итого: ${fmtHMM(totalSec)}`, 'success');
+      renderTrackerTab();
+    }
+
+    function confirmResetSession() {
+      openConfirmModal({
+        title: 'Сбросить текущий замер?',
+        msg: 'Текущая незавершённая поездка будет отменена без сохранения.',
+        okText: 'Сбросить замер',
+        danger: true,
+        onOk: () => {
+          state.activeSession = null;
+          persistActiveSession();
+          updateChrome();
+          renderTrackerTab();
+          showToast('Замер сброшен', 'info');
+        }
+      });
+    }
+
+    function renderTrackerTab() {
+      const container = document.getElementById('view-tracker');
+      if (!state.activeSession) {
+        renderIdleStartScreen(container);
+      } else if (state.activeSession.stage === 'review') {
+        renderReviewScreen(container);
+      } else {
+        renderLiveStepScreen(container);
+      }
+    }
+
+    function renderIdleStartScreen(container) {
+      const isToMpei = state.idleDirection === 'to_mpei';
+
+      // Quick summary card of last trip for context
+      const lastDirTrip = state.trips.find(t => t.direction === state.idleDirection);
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- Direction Segmented Control -->
+          <div class="p-1.5 rounded-2xl bg-[#16161E] border border-white/[0.08] grid grid-cols-2 gap-1.5">
+            <button onclick="setIdleDirection('to_mpei')" class="py-3 rounded-xl text-sm font-bold tap-btn flex items-center justify-center gap-2 ${isToMpei ? 'bg-[#3B82F6] text-white shadow-lg shadow-[#3B82F6]/25' : 'text-zinc-400 hover:text-zinc-200'}">
+              <span>🎓</span> В МЭИ
+            </button>
+            <button onclick="setIdleDirection('to_home')" class="py-3 rounded-xl text-sm font-bold tap-btn flex items-center justify-center gap-2 ${!isToMpei ? 'bg-[#A855F7] text-white shadow-lg shadow-[#A855F7]/25' : 'text-zinc-400 hover:text-zinc-200'}">
+              <span>🏠</span> Домой
+            </button>
+          </div>
+
+          <!-- Hero Zero-Setup Launch Card -->
+          <div class="p-6 rounded-3xl bg-[#16161E] border border-white/[0.08] text-center space-y-5 shadow-2xl">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] border border-white/[0.08] text-[11px] font-semibold text-zinc-300">
+                <span>⚡</span> Без предварительной настройки
+              </div>
+              <h2 class="text-xl font-extrabold text-white tracking-tight pt-1">
+                ${isToMpei ? 'Поездка в институт' : 'Обратный путь домой'}
+              </h2>
+              <p class="text-xs text-zinc-400 leading-relaxed max-w-[300px] mx-auto">
+                ${isToMpei
+                  ? 'Нажми старт у двери — остановку, автобус и метро отметишь по ходу движения. Метро определится само.'
+                  : 'Отметим путь до метро, проверим ожидание автобуса на Кунцевской или Терехово и дорогу до подъезда.'}
+              </p>
+            </div>
+
+            <!-- Giant Primary Green CTA -->
+            <button onclick="startLiveCommute('${state.idleDirection}')" class="w-full py-6 px-5 rounded-3xl bg-[#10B981] hover:bg-[#0EA572] text-[#052016] font-black text-xl tracking-tight shadow-xl shadow-[#10B981]/25 tap-btn flex items-center justify-center gap-3">
+              <span class="w-9 h-9 rounded-full bg-black/15 flex items-center justify-center text-base">▶</span>
+              <span>${isToMpei ? 'Вышел из подъезда' : 'Вышел из МЭИ'}</span>
+            </button>
+
+            <!-- Auto-detection reminder pills -->
+            <div class="pt-1 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-semibold">
+              <span class="px-2.5 py-1 rounded-lg bg-[#3B82F6]/15 border border-[#3B82F6]/30 text-[#60A5FA]">232 → Терехово</span>
+              <span class="px-2.5 py-1 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/30 text-[#FBBF24]">205/612/200 → Кунц.</span>
+              <span class="px-2.5 py-1 rounded-lg bg-[#A855F7]/15 border border-[#A855F7]/30 text-[#C084FC]">Другой → Вересаева</span>
+            </div>
+          </div>
+
+          <!-- Last Trip Context Mini-Card -->
+          ${lastDirTrip ? `
+            <div class="p-4 rounded-2xl bg-[#16161E] border border-white/[0.07] flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-[11px] font-semibold text-zinc-500">Прошлая поездка (${isToMpei ? 'В МЭИ' : 'Домой'})</div>
+                <div class="text-sm font-bold text-white mt-0.5 flex items-center gap-1.5 truncate">
+                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold border ${getBusBadgeClass(lastDirTrip.busCategory)}">${esc(lastDirTrip.busDisplay)}</span>
+                  <span class="truncate">${esc(lastDirTrip.metroHub)} → ${esc(MPEI_STATIONS[lastDirTrip.mpeiStation]?.short || 'МЭИ')}</span>
+                </div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">${fmtDateRu(lastDirTrip.startTime)}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-base font-black text-white tabular-nums">${fmtHMM(lastDirTrip.totalSec)}</div>
+                <button onclick="switchTab('forecast')" class="text-[11px] font-bold text-[#3B82F6] mt-0.5">Прогноз →</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Background-safe note -->
+          <div class="p-3.5 rounded-2xl bg-[#16161E]/70 border border-white/[0.05] flex items-start gap-2.5">
+            <span class="text-base shrink-0">🔒</span>
+            <p class="text-[11.5px] text-zinc-400 leading-relaxed">
+              Секундомер привязан к системным часам (<span class="text-zinc-200 font-semibold">Date.now()</span>) и сохраняется в память после каждого тапа — можно блокировать iPhone и ехать в метро без сети.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLiveStepScreen(container) {
+      const s = state.activeSession;
+      const isToMpei = s.direction === 'to_mpei';
+      const stagesDef = STAGE_META[s.direction];
+      const currentMeta = stagesDef.find(st => st.key === s.stage) || { label: 'Этап', color: '#3B82F6' };
+      const currentIdx = stagesDef.findIndex(st => st.key === s.stage);
+
+      let headline = currentMeta.label;
+      let subBadgeHtml = '';
+      let controlsHtml = '';
+      let accentColor = currentMeta.color;
+
+      /* ---------- SCENARIO: TO MPEI ---------- */
+      if (isToMpei) {
+        if (s.stage === 'walk_to_stop') {
+          headline = 'Иду до остановки';
+          controlsHtml = `
+            <div class="space-y-2.5 text-left">
+              <div class="text-xs font-semibold text-zinc-400 text-center pb-0.5">До какой остановки дошёл?</div>
+              ${STOPS_TO_MPEI.map(stop => `
+                <button onclick="pickToMpeiStop('${stop.id}')" class="w-full p-4 rounded-2xl bg-[#1E1E29] hover:bg-[#252533] border border-white/[0.09] flex items-center justify-between gap-3 tap-btn">
+                  <div>
+                    <div class="text-[15px] font-bold text-white">${stop.name}</div>
+                    <div class="text-[11px] text-zinc-400 mt-0.5">${stop.hint}</div>
+                  </div>
+                  <span class="w-8 h-8 rounded-full bg-white/[0.06] flex items-center justify-center text-zinc-300 text-sm shrink-0">→</span>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        } else if (s.stage === 'wait_bus') {
+          const stopName = getStopName(s.meta.stopId, 'to_mpei');
+          headline = `Жду автобус на «${stopName}»`;
+          accentColor = '#F59E0B';
+          controlsHtml = `
+            <div class="space-y-2.5 text-left">
+              <div class="text-xs font-semibold text-zinc-400 text-center pb-0.5">На какой автобус сел? Метро определится само:</div>
+
+              <!-- 232 (Blue) -->
+              <button onclick="pickToMpeiBus('232')" class="w-full p-4 rounded-2xl bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 border border-[#3B82F6]/45 flex items-center justify-between gap-3 tap-btn">
+                <div class="flex items-center gap-3">
+                  <span class="px-3 py-1.5 rounded-xl bg-[#3B82F6] text-white font-black text-base tabular-nums">232</span>
+                  <div>
+                    <div class="text-sm font-bold text-white">Автобус 232</div>
+                    <div class="text-[11px] text-[#93C5FD] font-semibold">Авто: м. Терехово</div>
+                  </div>
+                </div>
+                <span class="text-xs font-bold text-[#60A5FA]">Сел →</span>
+              </button>
+
+              <!-- 205 / 612 / 200 (Orange) -->
+              <div class="grid grid-cols-3 gap-2">
+                ${['205', '612', '200'].map(num => `
+                  <button onclick="pickToMpeiBus('${num}')" class="p-3.5 rounded-2xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 border border-[#F59E0B]/45 flex flex-col items-center justify-center text-center tap-btn">
+                    <span class="text-lg font-black text-[#FBBF24] tabular-nums">${num}</span>
+                    <span class="text-[10px] font-semibold text-zinc-300 mt-0.5">→ Кунцевская</span>
+                  </button>
+                `).join('')}
+              </div>
+
+              <!-- Другой (рандом -> Вересаева) (Purple) -->
+              <div class="p-3 rounded-2xl bg-[#A855F7]/12 border border-[#A855F7]/40 space-y-2.5">
+                <button onclick="pickToMpeiBus('other')" class="w-full py-2.5 px-3 rounded-xl bg-[#A855F7] hover:bg-[#9333EA] text-white font-extrabold text-sm flex items-center justify-between tap-btn">
+                  <div class="text-left">
+                    <div>Другой (рандом)</div>
+                    <div class="text-[10.5px] font-medium text-purple-100">Авто: ул. Вересаева → пешком до м. Кунцевская</div>
+                  </div>
+                  <span class="text-sm shrink-0 pl-2">Сел →</span>
+                </button>
+                <input id="random-bus-input" type="text" placeholder="Номер (необязательно, напр. 190 или м7)" value="${esc(state.customBusText)}" oninput="state.customBusText=this.value" class="w-full bg-[#0A0A0F]/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#A855F7]" />
+              </div>
+            </div>
+          `;
+        } else if (s.stage === 'ride_bus') {
+          headline = `Еду на ${s.meta.busDisplay} → ${s.meta.busDestLabel}`;
+          accentColor = getBusColor(s.meta.busCategory);
+          subBadgeHtml = `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold mb-2 ${getBusBadgeClass(s.meta.busCategory)}">
+              <span>✨</span>
+              <span>${s.meta.isVeresaeva ? 'Авто: ул. Вересаева → пешком до м. Кунцевская' : `Авто-метро: м. ${s.meta.metroHub}`}</span>
+            </div>
+          `;
+          controlsHtml = `
+            <button onclick="transitionStage('walk_to_metro')" class="w-full py-5 px-5 rounded-3xl text-white font-black text-lg shadow-xl tap-btn" style="background:${accentColor}">
+              Вышел из автобуса →
+            </button>
+          `;
+        } else if (s.stage === 'walk_to_metro') {
+          headline = `Иду до м. ${s.meta.metroHub}`;
+          accentColor = s.meta.isVeresaeva ? '#A855F7' : getBusColor(s.meta.busCategory);
+          subBadgeHtml = `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-zinc-200 mb-2">
+              <span>🚶</span>
+              <span>${esc(s.meta.walkToMetroLabel || `до м. ${s.meta.metroHub}`)}</span>
+            </div>
+          `;
+          controlsHtml = `
+            <button onclick="transitionStage('ride_metro')" class="w-full py-5 px-5 rounded-3xl bg-[#3B82F6] hover:bg-[#2563EB] text-white font-black text-lg shadow-xl shadow-[#3B82F6]/25 tap-btn">
+              Зашёл в метро →
+            </button>
+          `;
+        } else if (s.stage === 'ride_metro') {
+          headline = 'Еду в метро';
+          accentColor = '#EC4899';
+          subBadgeHtml = `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-zinc-300 mb-2">
+              <span>🚇</span>
+              <span>От м. ${esc(s.meta.metroHub)} → м. ${esc(MPEI_STATIONS[s.meta.mpeiStation].short)}</span>
+            </div>
+          `;
+          controlsHtml = `
+            <div class="space-y-3">
+              <!-- Target Metro Station Switcher -->
+              <div class="p-1.5 rounded-2xl bg-[#0A0A0F] border border-white/[0.08] grid grid-cols-2 gap-1.5">
+                <button onclick="updateSessionMeta({ mpeiStation: 'aviamotornaya' })" class="py-2.5 rounded-xl text-xs font-bold tap-btn ${s.meta.mpeiStation === 'aviamotornaya' ? 'bg-[#3B82F6] text-white' : 'text-zinc-400'}">
+                  🚇 Авиамоторная
+                </button>
+                <button onclick="updateSessionMeta({ mpeiStation: 'lefortovo' })" class="py-2.5 rounded-xl text-xs font-bold tap-btn ${s.meta.mpeiStation === 'lefortovo' ? 'bg-[#10B981] text-black' : 'text-zinc-400'}">
+                  🏋️ Лефортово (физра)
+                </button>
+              </div>
+
+              <!-- Two Clear Exit Buttons -->
+              <button onclick="transitionStage('walk_to_mpei', { waitedClassmate: false }, { wait_classmate: 0 })" class="w-full py-4.5 px-5 rounded-3xl bg-[#10B981] text-[#052016] font-black text-base shadow-lg shadow-[#10B981]/25 tap-btn">
+                Вышел → Иду в МЭИ
+              </button>
+              <button onclick="transitionStage('wait_classmate', { waitedClassmate: true })" class="w-full py-4 px-5 rounded-2xl bg-[#EF4444]/15 hover:bg-[#EF4444]/25 border border-[#EF4444]/40 text-[#FCA5A5] font-extrabold text-sm tap-btn">
+                🤝 Вышел → Жду одногруппника
+              </button>
+            </div>
+          `;
+        } else if (s.stage === 'wait_classmate') {
+          headline = 'Жду одногруппника';
+          accentColor = '#EF4444';
+          subBadgeHtml = `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/35 text-[#FCA5A5] text-xs font-bold mb-2">
+              <span>⏱</span> Засекаем задержку одногруппника
+            </div>
+          `;
+          controlsHtml = `
+            <button onclick="transitionStage('walk_to_mpei')" class="w-full py-5 px-5 rounded-3xl bg-[#10B981] text-[#052016] font-black text-base shadow-xl shadow-[#10B981]/25 tap-btn">
+              🤝 Встретились → Идём в МЭИ
+            </button>
+          `;
+        } else if (s.stage === 'walk_to_mpei') {
+          headline = 'Иду в МЭИ';
+          accentColor = '#10B981';
+          controlsHtml = `
+            <div class="space-y-3">
+              <div class="p-1.5 rounded-2xl bg-[#0A0A0F] border border-white/[0.08] grid grid-cols-2 gap-1.5">
+                <button onclick="updateSessionMeta({ pace: 'normal' })" class="py-2.5 rounded-xl text-xs font-bold tap-btn ${s.meta.pace === 'normal' ? 'bg-zinc-700 text-white' : 'text-zinc-400'}">
+                  🚶 Обычный шаг
+                </button>
+                <button onclick="updateSessionMeta({ pace: 'rush' })" class="py-2.5 rounded-xl text-xs font-bold tap-btn ${s.meta.pace === 'rush' ? 'bg-[#F59E0B] text-black' : 'text-zinc-400'}">
+                  ⚡ Спешу
+                </button>
+              </div>
+              <button onclick="transitionStage('review')" class="w-full py-5 px-5 rounded-3xl bg-[#10B981] text-[#052016] font-black text-lg shadow-xl shadow-[#10B981]/30 tap-btn">
+                🎓 Я в МЭИ! Завершить
+              </button>
+            </div>
+          `;
+        }
+      }
+
+      /* ---------- SCENARIO: TO HOME ---------- */
+      else {
+        if (s.stage === 'walk_to_metro_home') {
+          headline = 'Иду до метро';
+          accentColor = '#10B981';
+          controlsHtml = `
+            <div class="space-y-3">
+              <div class="p-1.5 rounded-2xl bg-[#0A0A0F] border border-white/[0.08] grid grid-cols-2 gap-1.5">
+                <button onclick="updateSessionMeta({ pace: 'normal' })" class="py-2.5 rounded-xl text-xs font-bold tap-btn ${s.meta.pace === 'normal' ? 'bg-zinc-700 text-white' : 'text-zinc-400'}">
+                  🚶 Обычный шаг
+                </button>
+                <button onclick="updateSessionMeta({ pace: 'rush' })" class="py-2.5 rounded-xl text-xs font-bold tap-btn ${s.meta.pace === 'rush' ? 'bg-[#F59E0B] text-black' : 'text-zinc-400'}">
+                  ⚡ Спешу
+                </button>
+              </div>
+              <div class="text-xs font-semibold text-zinc-400 pt-1">Зашёл в метро:</div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="transitionStage('ride_metro_home', { mpeiStation: 'aviamotornaya' })" class="py-4 px-3 rounded-2xl bg-[#3B82F6] text-white font-extrabold text-sm tap-btn">
+                  🚇 Авиамоторная
+                </button>
+                <button onclick="transitionStage('ride_metro_home', { mpeiStation: 'lefortovo' })" class="py-4 px-3 rounded-2xl bg-[#A855F7] text-white font-extrabold text-sm tap-btn">
+                  🏋️ Лефортово
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (s.stage === 'ride_metro_home') {
+          headline = 'Еду в метро домой';
+          accentColor = '#EC4899';
+          subBadgeHtml = `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-zinc-300 mb-2">
+              <span>🚇</span> Сел на м. ${esc(MPEI_STATIONS[s.meta.mpeiStation].short)}
+            </div>
+          `;
+          controlsHtml = `
+            <div class="space-y-2.5">
+              <div class="text-xs font-semibold text-zinc-400">На какой станции вышел из метро?</div>
+              <button onclick="transitionStage('walk_to_stop_home', { metroHub: 'Кунцевская' })" class="w-full py-4.5 px-4 rounded-2xl bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 border border-[#F59E0B]/45 flex items-center justify-between tap-btn">
+                <div class="text-left">
+                  <div class="text-base font-extrabold text-[#FBBF24]">Вышел: м. Кунцевская</div>
+                  <div class="text-[11px] text-zinc-300">205, 612, 200 или рандом</div>
+                </div>
+                <span class="text-[#FBBF24] font-bold">→</span>
+              </button>
+              <button onclick="transitionStage('walk_to_stop_home', { metroHub: 'Терехово' })" class="w-full py-4.5 px-4 rounded-2xl bg-[#3B82F6]/15 hover:bg-[#3B82F6]/25 border border-[#3B82F6]/45 flex items-center justify-between tap-btn">
+                <div class="text-left">
+                  <div class="text-base font-extrabold text-[#60A5FA]">Вышел: м. Терехово</div>
+                  <div class="text-[11px] text-zinc-300">Автобус 232</div>
+                </div>
+                <span class="text-[#60A5FA] font-bold">→</span>
+              </button>
+            </div>
+          `;
+        } else if (s.stage === 'walk_to_stop_home') {
+          headline = `Иду до остановки у м. ${s.meta.metroHub}`;
+          accentColor = s.meta.metroHub === 'Терехово' ? '#3B82F6' : '#F59E0B';
+          controlsHtml = `
+            <button onclick="transitionStage('wait_bus_home')" class="w-full py-5 px-5 rounded-3xl text-white font-black text-base shadow-xl tap-btn" style="background:${accentColor}">
+              Дошёл до остановки → Жду автобус
+            </button>
+          `;
+        } else if (s.stage === 'wait_bus_home') {
+          const isKuntsev = s.meta.metroHub === 'Кунцевская';
+          headline = `Жду автобус (${s.meta.metroHub})`;
+          accentColor = isKuntsev ? '#EF4444' : '#3B82F6';
+          subBadgeHtml = isKuntsev ? `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EF4444]/15 border border-[#EF4444]/40 text-[#FCA5A5] text-xs font-extrabold mb-2">
+              <span>🔥</span> Ожидание на Кунцевской — фиксируем задержку
+            </div>
+          ` : `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#3B82F6]/15 border border-[#3B82F6]/40 text-[#93C5FD] text-xs font-bold mb-2">
+              <span>🚌</span> Остановка у м. Терехово
+            </div>
+          `;
+          controlsHtml = `
+            <div class="space-y-2.5 text-left">
+              <div class="text-xs font-semibold text-zinc-400 text-center">Сел в автобус:</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="pickToHomeBus('232')" class="py-3.5 px-3 rounded-2xl bg-[#3B82F6]/15 border border-[#3B82F6]/45 text-[#60A5FA] font-black text-base tap-btn">232</button>
+                <button onclick="pickToHomeBus('205')" class="py-3.5 px-3 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/45 text-[#FBBF24] font-black text-base tap-btn">205</button>
+                <button onclick="pickToHomeBus('612')" class="py-3.5 px-3 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/45 text-[#FBBF24] font-black text-base tap-btn">612</button>
+                <button onclick="pickToHomeBus('200')" class="py-3.5 px-3 rounded-2xl bg-[#F59E0B]/15 border border-[#F59E0B]/45 text-[#FBBF24] font-black text-base tap-btn">200</button>
+              </div>
+              <div class="p-3 rounded-2xl bg-[#A855F7]/12 border border-[#A855F7]/40 space-y-2">
+                <button onclick="pickToHomeBus('other')" class="w-full py-2.5 px-3 rounded-xl bg-[#A855F7] text-white font-extrabold text-sm tap-btn">
+                  Другой → ул. Вересаева
+                </button>
+                <input id="random-bus-input-home" type="text" placeholder="Номер (необязательно)" value="${esc(state.customBusText)}" oninput="state.customBusText=this.value" class="w-full bg-[#0A0A0F]/80 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#A855F7]" />
+              </div>
+            </div>
+          `;
+        } else if (s.stage === 'ride_bus_home') {
+          headline = `Еду на ${s.meta.busDisplay} домой`;
+          accentColor = getBusColor(s.meta.busCategory);
+          controlsHtml = `
+            <div class="space-y-2 text-left">
+              <div class="text-xs font-semibold text-zinc-400 text-center pb-0.5">Вышел из автобуса на остановке:</div>
+              ${STOPS_TO_HOME.map(st => `
+                <button onclick="transitionStage('walk_home', { homeStopId: '${st.id}' })" class="w-full p-4 rounded-2xl bg-[#1E1E29] hover:bg-[#262635] border border-white/[0.09] flex items-center justify-between tap-btn">
+                  <span class="text-sm font-bold text-white">${st.name}</span>
+                  <span class="text-zinc-400 text-sm">Вышел →</span>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        } else if (s.stage === 'walk_home') {
+          headline = `Иду до дома от «${getStopName(s.meta.homeStopId, 'to_home')}»`;
+          accentColor = '#10B981';
+          controlsHtml = `
+            <button onclick="transitionStage('review')" class="w-full py-5 px-5 rounded-3xl bg-[#10B981] text-[#052016] font-black text-lg shadow-xl shadow-[#10B981]/30 tap-btn">
+              🏠 Зашёл в подъезд! Завершить
+            </button>
+          `;
+        }
+      }
+
+      // Build Visual Timeline of completed segments
+      const completedTimeline = stagesDef.map((st, idx) => {
+        const isDone = s.splits[st.key] !== undefined;
+        const isCurrent = st.key === s.stage;
+        if (!isDone && !isCurrent) return '';
+
+        const sec = s.splits[st.key] || 0;
+        let detailTag = '';
+        if (st.key === 'walk_to_stop' && s.meta.stopId) detailTag = getStopName(s.meta.stopId, 'to_mpei');
+        if ((st.key === 'wait_bus' || st.key === 'wait_bus_home') && s.meta.busDisplay) detailTag = `№${s.meta.busDisplay}`;
+        if (st.key === 'ride_bus' && s.meta.busDestLabel) detailTag = `→ ${s.meta.busDestLabel}`;
+        if (st.key === 'ride_metro' && s.meta.mpeiStation) detailTag = MPEI_STATIONS[s.meta.mpeiStation].short;
+        if (st.key === 'ride_metro_home' && s.meta.metroHub) detailTag = `→ ${s.meta.metroHub}`;
+        if (st.key === 'ride_bus_home' && s.meta.homeStopId) detailTag = getStopName(s.meta.homeStopId, 'to_home');
+
+        const skipped = st.optional && isDone && sec === 0;
+        return `
+          <div class="flex items-center justify-between gap-2 py-2 border-b border-white/[0.05] last:border-0 text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${isCurrent ? 'pulse-dot' : ''}" style="background:${st.color}"></span>
+              <span class="${isCurrent ? 'font-bold text-white' : 'text-zinc-300'} truncate">${st.label}</span>
+              ${detailTag ? `<span class="px-1.5 py-0.5 rounded-md bg-white/[0.07] text-[10px] font-bold text-zinc-200 shrink-0">${esc(detailTag)}</span>` : ''}
+            </div>
+            <span class="font-bold tabular-nums shrink-0 ${isCurrent ? 'text-[#10B981]' : (skipped ? 'text-zinc-600' : 'text-white')}">
+              ${isCurrent ? 'сейчас' : (skipped ? 'пропущ.' : fmtMMSS(sec))}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      // Progress bar segments
+      const progressBars = stagesDef.map((st, idx) => {
+        let cls = 'bg-white/[0.09]';
+        if (s.splits[st.key] !== undefined) cls = 'bg-[#10B981]';
+        else if (idx === currentIdx) cls = 'bg-[#3B82F6] animate-pulse';
+        return `<div class="h-1.5 flex-1 rounded-full ${cls}"></div>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Live Session Status Header -->
+          <div class="p-3.5 rounded-2xl bg-[#16161E] border border-white/[0.08] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#10B981] pulse-dot"></span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-[#10B981]">${isToMpei ? 'В МЭИ' : 'Домой'} • Шаг ${currentIdx + 1} из ${stagesDef.length}</span>
+              </div>
+              <div class="text-xs text-zinc-400 mt-0.5 truncate">
+                ${s.meta.busDisplay ? `Автобус ${esc(s.meta.busDisplay)} • м. ${esc(s.meta.metroHub)}` : (s.meta.stopId ? `Ост.: ${esc(getStopName(s.meta.stopId, 'to_mpei'))}` : 'Маршрут определяется по ходу')}
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[10px] uppercase font-bold text-zinc-500">Общее</div>
+              <div id="tracker-total-clock" class="text-base font-black text-white tabular-nums">00:00</div>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="flex gap-1.5 px-0.5">${progressBars}</div>
+
+          <!-- Main Active Stopwatch Card -->
+          <div class="p-5 rounded-3xl bg-[#16161E] border border-white/[0.09] text-center shadow-2xl relative overflow-hidden">
+            <div class="absolute inset-x-0 top-0 h-1" style="background:${accentColor}"></div>
+            <div class="pt-1">${subBadgeHtml}</div>
+            <h2 class="text-lg font-extrabold text-white leading-snug">${esc(headline)}</h2>
+            <div id="tracker-stage-clock" class="text-[64px] leading-none font-black tracking-tight text-white tabular-nums my-4">
+              00:00
+            </div>
+            <div class="mt-4">${controlsHtml}</div>
+          </div>
+
+          <!-- Timeline of Completed Stages + Undo / Reset -->
+          <div class="p-4 rounded-2xl bg-[#16161E] border border-white/[0.07] space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Таймлайн поездки</span>
+              <div class="flex items-center gap-2">
+                ${s.history.length > 0 ? `
+                  <button onclick="undoStep()" class="px-2.5 py-1 rounded-lg bg-[#3B82F6]/15 border border-[#3B82F6]/35 text-[#60A5FA] text-[11px] font-bold tap-btn">
+                    ↶ Шаг назад
+                  </button>
+                ` : ''}
+                <button onclick="confirmResetSession()" class="px-2.5 py-1 rounded-lg bg-[#EF4444]/12 border border-[#EF4444]/30 text-[#FCA5A5] text-[11px] font-bold tap-btn">
+                  Сбросить
+                </button>
+              </div>
+            </div>
+            <div>${completedTimeline}</div>
+          </div>
+        </div>
+      `;
+      syncLiveClocks();
+    }
+
+    function renderReviewScreen(container) {
+      const s = state.activeSession;
+      const isToMpei = s.direction === 'to_mpei';
+      const stagesDef = STAGE_META[s.direction];
+      const totalMin = Object.values(s.reviewMinutes || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="p-5 rounded-3xl bg-[#16161E] border border-[#10B981]/35 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#10B981]">
+                  <span>✓</span> Финиш! Проверь этапы
+                </div>
+                <h2 class="text-lg font-extrabold text-white mt-0.5">${isToMpei ? 'Поездка в МЭИ' : 'Поездка домой'}</h2>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase font-bold text-zinc-400">Итого</div>
+                <div id="review-total-display" class="text-xl font-black text-[#10B981] tabular-nums">${fmtHMM(totalMin * 60)}</div>
+              </div>
+            </div>
+
+            <!-- Auto-captured metadata pills -->
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+              <span class="px-2.5 py-1 rounded-lg border ${getBusBadgeClass(s.meta.busCategory)}">Автобус ${esc(s.meta.busDisplay || '205')}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-zinc-200">м. ${esc(s.meta.metroHub)}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/[0.06] border border-white/10 text-zinc-200">${esc(MPEI_STATIONS[s.meta.mpeiStation].short)}</span>
+              ${s.meta.pace === 'rush' ? '<span class="px-2.5 py-1 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/35 text-[#FBBF24]">⚡ Спешил</span>' : ''}
+            </div>
+
+            <p class="text-[11.5px] text-zinc-400">Если забыл вовремя нажать кнопку — просто поправь минуты перед сохранением:</p>
+
+            <!-- Editable Minutes List -->
+            <div class="space-y-2">
+              ${stagesDef.map(st => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#0A0A0F] border border-white/[0.06]">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${st.color}"></span>
+                    <span class="text-xs font-semibold text-zinc-200 truncate">${st.label}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <input type="number" min="0" max="180" step="0.5" value="${s.reviewMinutes?.[st.key] ?? 0}" oninput="updateReviewMinute('${st.key}', this.value)" class="w-16 bg-[#16161E] border border-white/15 rounded-xl px-2 py-1.5 text-right text-sm font-bold text-white tabular-nums focus:outline-none focus:border-[#10B981]" />
+                    <span class="text-[11px] text-zinc-500">мин</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <button onclick="commitReviewedTrip()" class="w-full py-4.5 rounded-2xl bg-[#10B981] hover:bg-[#0EA572] text-[#052016] font-black text-base shadow-xl shadow-[#10B981]/25 tap-btn">
+              Сохранить поездку
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="undoStep()" class="py-3 rounded-xl bg-white/[0.06] text-zinc-200 text-xs font-bold tap-btn">↶ Шаг назад</button>
+              <button onclick="confirmResetSession()" class="py-3 rounded-xl bg-[#EF4444]/12 text-[#FCA5A5] text-xs font-bold tap-btn">Не сохранять</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       9. TAB 2: SMART FORECAST CALCULATOR («ПРОГНОЗ»)
+       ========================================================================= */
+    function updateForecast(key, value) {
+      state.forecast[key] = value;
+      persistPrefs();
+      renderForecastTab();
+    }
+
+    function computeStrategyForecasts() {
+      const toMpei = state.trips.filter(t => t.direction === 'to_mpei');
+      const { mpeiStation, pace, includeClassmate } = state.forecast;
+
+      // Global micro-factors for walk pace & classmate
+      const normalWalks = toMpei.filter(t => t.pace === 'normal' && t.stages.walk_to_mpei > 0).map(t => t.stages.walk_to_mpei);
+      const rushWalks = toMpei.filter(t => t.pace === 'rush' && t.stages.walk_to_mpei > 0).map(t => t.stages.walk_to_mpei);
+      const avgNormalWalk = normalWalks.length ? avg(normalWalks) : 640;
+      const avgRushWalk = rushWalks.length ? avg(rushWalks) : 470;
+      const chosenWalkSec = pace === 'rush' ? avgRushWalk : avgNormalWalk;
+
+      const mateWaits = toMpei.filter(t => t.waitedClassmate && t.stages.wait_classmate > 0).map(t => t.stages.wait_classmate);
+      const avgMateSec = mateWaits.length ? avg(mateWaits) : 450;
+      const p85MateSec = mateWaits.length ? percentile(mateWaits, 85) : 570;
+
+      const results = Object.values(STRATEGIES).map(strat => {
+        const list = toMpei.filter(t => t.strategy === strat.id);
+        if (!list.length) {
+          return { strategy: strat, empty: true, count: 0 };
+        }
+
+        const stageSums = {
+          walk_to_stop: [], wait_bus: [], ride_bus: [],
+          walk_to_metro: [], ride_metro: [], wait_classmate: [], walk_to_mpei: []
+        };
+
+        const totalsSec = list.map(tr => {
+          const st = tr.stages || {};
+          const wStop = st.walk_to_stop || 0;
+          const waitB = st.wait_bus || 0;
+          const rideB = st.ride_bus || 0;
+          const wMetro = st.walk_to_metro || 0;
+
+          // Adjust metro duration if historical trip went to another MPEI station
+          let rideM = st.ride_metro || (strat.baseMetroMin[mpeiStation] * 60);
+          if (tr.mpeiStation !== mpeiStation) {
+            const deltaMin = (strat.baseMetroMin[mpeiStation] || 35) - (strat.baseMetroMin[tr.mpeiStation] || 35);
+            rideM = Math.max(1200, rideM + deltaMin * 60);
+          }
+
+          const wMpei = (tr.pace === pace && st.walk_to_mpei > 0) ? st.walk_to_mpei : chosenWalkSec;
+          const mate = includeClassmate ? ((tr.waitedClassmate && st.wait_classmate > 0) ? st.wait_classmate : avgMateSec) : 0;
+
+          stageSums.walk_to_stop.push(wStop);
+          stageSums.wait_bus.push(waitB);
+          stageSums.ride_bus.push(rideB);
+          stageSums.walk_to_metro.push(wMetro);
+          stageSums.ride_metro.push(rideM);
+          stageSums.wait_classmate.push(mate);
+          stageSums.walk_to_mpei.push(wMpei);
+
+          return wStop + waitB + rideB + wMetro + rideM + mate + wMpei;
+        });
+
+        const avgSec = avg(totalsSec);
+        const rawP85 = percentile(totalsSec, 85);
+        const mateP85Extra = includeClassmate ? Math.max(0, p85MateSec - avgMateSec) * 0.6 : 0;
+        const singleSampleBuffer = strat.id === 'terekhovo_232' ? 180 : 360;
+        const p85Sec = list.length > 1
+          ? Math.max(rawP85, avgSec + 120) + mateP85Extra
+          : avgSec + singleSampleBuffer + mateP85Extra;
+
+        const breakdownMin = {};
+        Object.keys(stageSums).forEach(k => {
+          breakdownMin[k] = avg(stageSums[k]) / 60;
+        });
+
+        return {
+          strategy: strat,
+          empty: false,
+          count: list.length,
+          avgMin: avgSec / 60,
+          p85Min: p85Sec / 60,
+          minMin: Math.min(...totalsSec) / 60,
+          maxMin: Math.max(...totalsSec) / 60,
+          breakdownMin,
+          score: avgSec * 0.5 + p85Sec * 0.5
+        };
+      });
+
+      return results.sort((a, b) => {
+        if (a.empty && b.empty) return 0;
+        if (a.empty) return 1;
+        if (b.empty) return -1;
+        return a.score - b.score;
+      });
+    }
+
+    function renderForecastTab() {
+      const container = document.getElementById('view-forecast');
+      const { targetTime, mpeiStation, pace, includeClassmate } = state.forecast;
+      const cards = computeStrategyForecasts();
+
+      // Classmate average for hint
+      const mateList = state.trips.filter(t => t.direction === 'to_mpei' && t.waitedClassmate && t.stages.wait_classmate > 0).map(t => t.stages.wait_classmate / 60);
+      const mateAvgMin = mateList.length ? avg(mateList).toFixed(1) : '7.5';
+      const mateP85Min = mateList.length ? percentile(mateList, 85).toFixed(1) : '9.5';
+
+      // Return trip waiting comparison: Kuntsevskaya vs Terekhovo
+      const homeTrips = state.trips.filter(t => t.direction === 'to_home');
+      const kuntsevWaits = homeTrips.filter(t => t.metroHub === 'Кунцевская').map(t => (t.stages.wait_bus_home || 0) / 60);
+      const terekhWaits = homeTrips.filter(t => t.metroHub === 'Терехово').map(t => (t.stages.wait_bus_home || 0) / 60);
+
+      const pairPresets = ['09:20', '11:10', '13:45', '15:35'];
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Input Controls Card -->
+          <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.08] space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-extrabold text-white">Во сколько нужно быть в МЭИ?</h2>
+                <p class="text-[11px] text-zinc-400">Пресеты пар МЭИ или любое время</p>
+              </div>
+              <input type="time" value="${targetTime}" onchange="updateForecast('targetTime', this.value)" class="bg-[#0A0A0F] border border-[#3B82F6]/45 rounded-xl px-3 py-2 text-lg font-black text-white tabular-nums focus:outline-none focus:border-[#3B82F6]" />
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5">
+              ${pairPresets.map(p => `
+                <button onclick="updateForecast('targetTime', '${p}')" class="py-2 rounded-xl text-xs font-bold tabular-nums tap-btn border ${targetTime === p ? 'bg-[#3B82F6] border-[#60A5FA] text-white' : 'bg-[#0A0A0F] border-white/[0.07] text-zinc-300'}">${p}</button>
+              `).join('')}
+            </div>
+
+            <!-- Metro Station + Pace -->
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-1 rounded-xl bg-[#0A0A0F] border border-white/[0.07] grid grid-cols-2 gap-1">
+                <button onclick="updateForecast('mpeiStation', 'aviamotornaya')" class="py-2 rounded-lg text-[11px] font-bold tap-btn ${mpeiStation === 'aviamotornaya' ? 'bg-[#3B82F6] text-white' : 'text-zinc-400'}">Авиамот.</button>
+                <button onclick="updateForecast('mpeiStation', 'lefortovo')" class="py-2 rounded-lg text-[11px] font-bold tap-btn ${mpeiStation === 'lefortovo' ? 'bg-[#10B981] text-black' : 'text-zinc-400'}">Физра</button>
+              </div>
+              <div class="p-1 rounded-xl bg-[#0A0A0F] border border-white/[0.07] grid grid-cols-2 gap-1">
+                <button onclick="updateForecast('pace', 'normal')" class="py-2 rounded-lg text-[11px] font-bold tap-btn ${pace === 'normal' ? 'bg-zinc-700 text-white' : 'text-zinc-400'}">Обычный</button>
+                <button onclick="updateForecast('pace', 'rush')" class="py-2 rounded-lg text-[11px] font-bold tap-btn ${pace === 'rush' ? 'bg-[#F59E0B] text-black' : 'text-zinc-400'}">Спешу ⚡</button>
+              </div>
+            </div>
+
+            <!-- Classmate Toggle -->
+            <button onclick="updateForecast('includeClassmate', ${!includeClassmate})" class="w-full p-3 rounded-2xl border flex items-center justify-between tap-btn ${includeClassmate ? 'bg-[#EF4444]/15 border-[#EF4444]/40' : 'bg-[#0A0A0F] border-white/[0.07]'}">
+              <div class="text-left">
+                <div class="text-xs font-bold text-white flex items-center gap-1.5"><span>🤝</span> Жду одногруппника?</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">Среднее +${mateAvgMin} м • Надёжно P85 +${mateP85Min} м</div>
+              </div>
+              <div class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${includeClassmate ? 'bg-[#EF4444]' : 'bg-zinc-700'}">
+                <div class="w-5 h-5 rounded-full bg-white transition-transform ${includeClassmate ? 'translate-x-5' : 'translate-x-0'}"></div>
+              </div>
+            </button>
+          </div>
+
+          <!-- 3 Strategy Comparative Cards -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Сравнение 3 стратегий</span>
+              <span class="text-[11px] text-zinc-500">Среднее / P85</span>
+            </div>
+
+            ${cards.map((item, idx) => {
+              const st = item.strategy;
+              if (item.empty) {
+                return `
+                  <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.06] opacity-70">
+                    <div class="flex items-center justify-between">
+                      <span class="text-sm font-bold text-white">${st.name}</span>
+                      <span class="text-[11px] text-zinc-500">0 замеров</span>
+                    </div>
+                    <p class="text-xs text-zinc-400 mt-1">Сделай хотя бы 1 замер по этой стратегии, чтобы появился прогноз.</p>
+                  </div>
+                `;
+              }
+              const exitAvg = subtractMinFromHHMM(targetTime, item.avgMin);
+              const exitP85 = subtractMinFromHHMM(targetTime, item.p85Min);
+              const isBest = idx === 0;
+              const b = item.breakdownMin;
+
+              return `
+                <div class="p-4 rounded-3xl bg-[#16161E] border relative overflow-hidden ${isBest ? 'border-[#10B981]/45 shadow-lg shadow-[#10B981]/10' : 'border-white/[0.08]'}">
+                  <div class="absolute inset-x-0 top-0 h-1" style="background:${st.color}"></div>
+
+                  <div class="flex items-start justify-between gap-2 pt-0.5">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        ${isBest ? '<span class="px-2 py-0.5 rounded-md bg-[#10B981]/15 border border-[#10B981]/40 text-[#10B981] text-[10px] font-extrabold uppercase">🏆 Лучший</span>' : ''}
+                        <span class="text-sm font-extrabold text-white">${st.name}</span>
+                      </div>
+                      <div class="text-[11px] text-zinc-400 mt-0.5">Замеров: ${item.count} • разброс ${Math.round(item.minMin)}–${Math.round(item.maxMin)} мин</div>
+                    </div>
+                  </div>
+
+                  <!-- Exit Times -->
+                  <div class="mt-3 grid grid-cols-2 gap-2.5">
+                    <div class="p-3 rounded-2xl bg-[#0A0A0F] border border-white/[0.06]">
+                      <div class="text-[10px] uppercase font-bold text-zinc-400">Выйти (среднее)</div>
+                      <div class="text-2xl font-black text-white tabular-nums mt-0.5">${exitAvg}</div>
+                      <div class="text-[11px] text-zinc-400">~${fmtHMM(item.avgMin * 60)} в пути</div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-[#0A0A0F] border border-[#10B981]/25">
+                      <div class="text-[10px] uppercase font-bold text-[#10B981]">Надёжно P85</div>
+                      <div class="text-2xl font-black text-[#10B981] tabular-nums mt-0.5">${exitP85}</div>
+                      <div class="text-[11px] text-zinc-400">до ${fmtHMM(item.p85Min * 60)}</div>
+                    </div>
+                  </div>
+
+                  <!-- Per-Stage Minute Breakdown -->
+                  <div class="mt-3 pt-2.5 border-t border-white/[0.06] flex flex-wrap gap-1.5 text-[10.5px] font-semibold text-zinc-300 tabular-nums">
+                    <span class="px-2 py-0.5 rounded-lg bg-white/[0.05]">🚶 Ост. ${b.walk_to_stop.toFixed(1)}м</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-white/[0.05]">⏳ Ждать ${b.wait_bus.toFixed(1)}м</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-white/[0.05]">🚌 Авт. ${b.ride_bus.toFixed(1)}м</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-white/[0.05]">🏃 Метро ${b.walk_to_metro.toFixed(1)}м</span>
+                    <span class="px-2 py-0.5 rounded-lg bg-white/[0.05]">🚇 Путь ${b.ride_metro.toFixed(1)}м</span>
+                    ${includeClassmate ? `<span class="px-2 py-0.5 rounded-lg bg-[#EF4444]/15 text-[#FCA5A5]">🤝 +${b.wait_classmate.toFixed(1)}м</span>` : ''}
+                    <span class="px-2 py-0.5 rounded-lg bg-white/[0.05]">🎓 МЭИ ${b.walk_to_mpei.toFixed(1)}м</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Return Home Block: Kuntsevskaya vs Terekhovo -->
+          <div class="p-4 rounded-3xl bg-[#16161E] border border-[#EF4444]/25 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-white">🏠 Обратно домой: ожидание автобуса</h3>
+                <p class="text-[11px] text-zinc-400">Сравнение м. Кунцевская vs м. Терехово</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/35 text-[#FCA5A5] text-[10px] font-bold">Обратно</span>
+            </div>
+
+            ${homeTrips.length === 0 ? `
+              <p class="text-xs text-zinc-400">Пока нет обратных поездок — запиши пару возвращений домой.</p>
+            ` : `
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="p-3 rounded-2xl bg-[#0A0A0F] border border-[#F59E0B]/30">
+                  <div class="text-[11px] font-bold text-[#FBBF24]">м. Кунцевская</div>
+                  <div class="text-xl font-black text-white tabular-nums mt-1">${kuntsevWaits.length ? `${avg(kuntsevWaits).toFixed(1)} мин` : '—'}</div>
+                  <div class="text-[11px] text-zinc-400 mt-0.5">макс: <span class="text-[#EF4444] font-bold">${kuntsevWaits.length ? `${Math.round(Math.max(...kuntsevWaits))} мин` : '—'}</span></div>
+                </div>
+                <div class="p-3 rounded-2xl bg-[#0A0A0F] border border-[#3B82F6]/30">
+                  <div class="text-[11px] font-bold text-[#60A5FA]">м. Терехово (232)</div>
+                  <div class="text-xl font-black text-white tabular-nums mt-1">${terekhWaits.length ? `${avg(terekhWaits).toFixed(1)} мин` : '—'}</div>
+                  <div class="text-[11px] text-zinc-400 mt-0.5">макс: <span class="text-[#10B981] font-bold">${terekhWaits.length ? `${Math.round(Math.max(...terekhWaits))} мин` : '—'}</span></div>
+                </div>
+              </div>
+              ${kuntsevWaits.length && terekhWaits.length ? `
+                <div class="p-2.5 rounded-xl bg-[#0A0A0F] text-[11.5px] text-zinc-300 leading-relaxed">
+                  💡 На Кунцевской ожидание в среднем на <span class="font-bold text-[#EF4444]">+${Math.max(0, avg(kuntsevWaits) - avg(terekhWaits)).toFixed(1)} мин</span> дольше. Если не хочешь играть в рулетку вечером — выходи на <span class="font-bold text-[#60A5FA]">Терехово (232)</span>.
+                </div>
+              ` : ''}
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       10. TAB 3: DETAILED STATS & CHART.JS ANALYTICS («СТАТИСТИКА»)
+       ========================================================================= */
+    function setStatsBusChartDir(dir) {
+      state.statsBusChartDir = dir;
+      renderStatsTab();
+    }
+
+    function renderStatsTab() {
+      const container = document.getElementById('view-stats');
+      const totalTrips = state.trips.length;
+      const targetTrips = 20;
+      const progressPct = Math.min(100, Math.round((totalTrips / targetTrips) * 100));
+      const leftToTarget = Math.max(0, targetTrips - totalTrips);
+
+      const toMpei = state.trips.filter(t => t.direction === 'to_mpei');
+
+      // 1. Walk to each stop
+      const stopWalks = ['vitebskaya', 'uprava', 'ivnitsa'].map(sid => {
+        const vals = toMpei.filter(t => t.stopId === sid && t.stages.walk_to_stop > 0).map(t => t.stages.walk_to_stop / 60);
+        return {
+          name: STOPS_TO_MPEI.find(s => s.id === sid).short,
+          val: vals.length ? avg(vals) : null,
+          cnt: vals.length
+        };
+      });
+
+      // 2. Transfer walk to metro
+      const walkDirectKuntsev = toMpei.filter(t => t.strategy === 'kuntsevskaya_direct' && t.stages.walk_to_metro > 0).map(t => t.stages.walk_to_metro / 60);
+      const walkVeresaeva = toMpei.filter(t => t.strategy === 'veresaeva_random' && t.stages.walk_to_metro > 0).map(t => t.stages.walk_to_metro / 60);
+      const walkTerekhovo = toMpei.filter(t => t.strategy === 'terekhovo_232' && t.stages.walk_to_metro > 0).map(t => t.stages.walk_to_metro / 60);
+
+      // 3. Rush vs Normal walk to MPEI
+      const normalMpeiWalk = toMpei.filter(t => t.pace === 'normal' && t.stages.walk_to_mpei > 0).map(t => t.stages.walk_to_mpei / 60);
+      const rushMpeiWalk = toMpei.filter(t => t.pace === 'rush' && t.stages.walk_to_mpei > 0).map(t => t.stages.walk_to_mpei / 60);
+      const rushSavedMin = (normalMpeiWalk.length && rushMpeiWalk.length) ? Math.max(0, avg(normalMpeiWalk) - avg(rushMpeiWalk)) : null;
+
+      // 4. Classmate Tax
+      const mateTrips = toMpei.filter(t => t.waitedClassmate && t.stages.wait_classmate > 0);
+      const mateVals = mateTrips.map(t => t.stages.wait_classmate / 60);
+      const mateSharePct = toMpei.length ? Math.round((mateTrips.length / toMpei.length) * 100) : 0;
+
+      // 5. Metro Comparisons
+      const mKuntsevAvia = toMpei.filter(t => t.metroHub === 'Кунцевская' && t.mpeiStation === 'aviamotornaya' && t.stages.ride_metro > 0).map(t => t.stages.ride_metro / 60);
+      const mKuntsevLef = toMpei.filter(t => t.metroHub === 'Кунцевская' && t.mpeiStation === 'lefortovo' && t.stages.ride_metro > 0).map(t => t.stages.ride_metro / 60);
+      const mTerekhAvia = toMpei.filter(t => t.metroHub === 'Терехово' && t.mpeiStation === 'aviamotornaya' && t.stages.ride_metro > 0).map(t => t.stages.ride_metro / 60);
+
+      const stratCounts = Object.values(STRATEGIES).map(st => ({
+        short: st.short,
+        color: st.color,
+        count: toMpei.filter(t => t.strategy === st.id).length
+      }));
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Reliability Indicator (Progress to 20 trips) -->
+          <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.08] space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-extrabold text-white">Надёжность статистики</h2>
+                <p class="text-[11px] text-zinc-400">
+                  ${leftToTarget === 0
+                    ? 'База собрана! Прогноз максимально точный.'
+                    : `Нужно ещё ${leftToTarget} ${pluralTrips(leftToTarget)} (~2–3 недели дневника)`}
+                </p>
+              </div>
+              <span class="text-sm font-black tabular-nums ${progressPct >= 80 ? 'text-[#10B981]' : 'text-[#3B82F6]'}">${totalTrips} / ${targetTrips}</span>
+            </div>
+
+            <div class="w-full h-2.5 rounded-full bg-[#0A0A0F] border border-white/[0.06] overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-[#3B82F6] via-[#A855F7] to-[#10B981] transition-all duration-500" style="width:${progressPct}%"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              ${stratCounts.map(sc => `
+                <div class="p-2 rounded-xl bg-[#0A0A0F] border border-white/[0.05]">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${sc.color}"></span>
+                    <span class="text-[10px] font-bold text-zinc-300 truncate">${sc.short}</span>
+                  </div>
+                  <div class="text-xs font-extrabold text-white mt-1 tabular-nums">${sc.count} зам.</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          ${state.trips.length === 0 ? `
+            <div class="p-8 rounded-3xl bg-[#16161E] border border-white/[0.07] text-center space-y-2">
+              <div class="text-3xl">📊</div>
+              <h3 class="text-sm font-bold text-white">Пока нет данных для графиков</h3>
+              <p class="text-xs text-zinc-400">Запиши первую поездку на вкладке «Трекер» или добавь вручную.</p>
+            </div>
+          ` : `
+            <!-- Chart 1: Horizontal Stacked Bar Chart (All 7 Stages by Strategy) -->
+            <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.08] space-y-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-white">Разложение дороги по 7 этапам</h3>
+                <p class="text-[11px] text-zinc-400">Средние минуты в МЭИ: где именно уходит время</p>
+              </div>
+              <div class="relative w-full" style="height: 245px;">
+                <canvas id="canvas-stacked-strategies"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart 2: Bus Comparison (Avg Wait vs Avg Ride) with To MPEI / To Home toggle -->
+            <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.08] space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-white">Автобусы: ожидание vs езда</h3>
+                  <p class="text-[11px] text-zinc-400">Среднее в минутах по каждому номеру</p>
+                </div>
+                <div class="p-0.5 rounded-xl bg-[#0A0A0F] border border-white/[0.08] flex gap-0.5 shrink-0">
+                  <button onclick="setStatsBusChartDir('to_mpei')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold tap-btn ${state.statsBusChartDir === 'to_mpei' ? 'bg-[#3B82F6] text-white' : 'text-zinc-400'}">Туда</button>
+                  <button onclick="setStatsBusChartDir('to_home')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold tap-btn ${state.statsBusChartDir === 'to_home' ? 'bg-[#A855F7] text-white' : 'text-zinc-400'}">Обратно</button>
+                </div>
+              </div>
+              <div class="relative w-full" style="height: 220px;">
+                <canvas id="canvas-bus-compare"></canvas>
+              </div>
+            </div>
+          `}
+
+          <!-- Key Metrics Cards -->
+          <div class="space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1">Ключевые метрики</h3>
+
+            <!-- Card A: Walk to each stop -->
+            <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.08] space-y-2.5">
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5"><span>🚶</span> Пешком до каждой остановки</div>
+              <div class="grid grid-cols-3 gap-2">
+                ${stopWalks.map(sw => `
+                  <div class="p-2.5 rounded-2xl bg-[#0A0A0F] border border-white/[0.05]">
+                    <div class="text-[10px] text-zinc-400 truncate">${sw.name}</div>
+                    <div class="text-sm font-black text-[#38BDF8] tabular-nums mt-0.5">${sw.val !== null ? `${sw.val.toFixed(1)} м` : '—'}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Card B: Transfer walk to metro -->
+            <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.08] space-y-2.5">
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5"><span>🏃</span> Переход до метро</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="p-2.5 rounded-2xl bg-[#0A0A0F] border border-[#F59E0B]/20">
+                  <div class="text-[10px] text-zinc-400">Прямая Кунц.</div>
+                  <div class="text-sm font-black text-[#FBBF24] tabular-nums mt-0.5">${walkDirectKuntsev.length ? `${avg(walkDirectKuntsev).toFixed(1)} м` : '—'}</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-[#0A0A0F] border border-[#A855F7]/25">
+                  <div class="text-[10px] text-zinc-400">От Вересаева</div>
+                  <div class="text-sm font-black text-[#C084FC] tabular-nums mt-0.5">${walkVeresaeva.length ? `${avg(walkVeresaeva).toFixed(1)} м` : '—'}</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-[#0A0A0F] border border-[#3B82F6]/20">
+                  <div class="text-[10px] text-zinc-400">На Терехово</div>
+                  <div class="text-sm font-black text-[#60A5FA] tabular-nums mt-0.5">${walkTerekhovo.length ? `${avg(walkTerekhovo).toFixed(1)} м` : '—'}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card C & D: Rush savings + Classmate Tax -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.08] flex flex-col justify-between">
+                <div>
+                  <div class="text-xs font-extrabold text-white">⚡ Ходьба до МЭИ</div>
+                  <div class="text-2xl font-black text-[#10B981] tabular-nums mt-2">
+                    ${rushSavedMin !== null ? `−${rushSavedMin.toFixed(1)} м` : '—'}
+                  </div>
+                  <div class="text-[11px] text-zinc-400">экономия в спешке</div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-white/[0.06] space-y-1 text-[11px]">
+                  <div class="flex justify-between"><span class="text-zinc-400">Обычный:</span><span class="font-bold text-white tabular-nums">${normalMpeiWalk.length ? `${avg(normalMpeiWalk).toFixed(1)} м` : '—'}</span></div>
+                  <div class="flex justify-between"><span class="text-zinc-400">Спешу:</span><span class="font-bold text-[#FBBF24] tabular-nums">${rushMpeiWalk.length ? `${avg(rushMpeiWalk).toFixed(1)} м` : '—'}</span></div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-3xl bg-[#16161E] border border-[#EF4444]/25 flex flex-col justify-between">
+                <div>
+                  <div class="text-xs font-extrabold text-white">🤝 Налог одногруп.</div>
+                  <div class="text-2xl font-black text-[#EF4444] tabular-nums mt-2">
+                    ${mateVals.length ? `+${avg(mateVals).toFixed(1)} м` : '—'}
+                  </div>
+                  <div class="text-[11px] text-zinc-400">среднее ожидание</div>
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-white/[0.06] space-y-1 text-[11px]">
+                  <div class="flex justify-between"><span class="text-zinc-400">Максимум:</span><span class="font-bold text-white tabular-nums">${mateVals.length ? `${Math.round(Math.max(...mateVals))} м` : '—'}</span></div>
+                  <div class="flex justify-between"><span class="text-zinc-400">Доля поездок:</span><span class="font-bold text-[#FCA5A5] tabular-nums">${mateSharePct}%</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card E: Metro Comparison -->
+            <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.08] space-y-2.5">
+              <div class="text-xs font-extrabold text-white flex items-center gap-1.5"><span>🚇</span> Сравнение веток метро (факт)</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="p-2.5 rounded-2xl bg-[#0A0A0F] border border-white/[0.05]">
+                  <div class="text-[10px] text-zinc-400">Кунц → Авиам</div>
+                  <div class="text-sm font-black text-[#FBBF24] tabular-nums mt-0.5">${mKuntsevAvia.length ? `${avg(mKuntsevAvia).toFixed(1)} м` : '—'}</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-[#0A0A0F] border border-white/[0.05]">
+                  <div class="text-[10px] text-zinc-400">Кунц → Лефорт</div>
+                  <div class="text-sm font-black text-[#10B981] tabular-nums mt-0.5">${mKuntsevLef.length ? `${avg(mKuntsevLef).toFixed(1)} м` : '—'}</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-[#0A0A0F] border border-white/[0.05]">
+                  <div class="text-[10px] text-zinc-400">Терех → Авиам</div>
+                  <div class="text-sm font-black text-[#60A5FA] tabular-nums mt-0.5">${mTerekhAvia.length ? `${avg(mTerekhAvia).toFixed(1)} м` : '—'}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (state.trips.length > 0) {
+        drawStatsCharts();
+      }
+    }
+
+    function drawStatsCharts() {
+      if (stackedChart) { stackedChart.destroy(); stackedChart = null; }
+      if (busChart) { busChart.destroy(); busChart = null; }
+      if (!window.Chart) return;
+
+      // --- CHART 1: Horizontal Stacked Bar (7 stages across 3 strategies) ---
+      const toMpei = state.trips.filter(t => t.direction === 'to_mpei');
+      const stratList = Object.values(STRATEGIES).filter(st => toMpei.some(t => t.strategy === st.id));
+      const labels1 = stratList.map(st => st.short);
+      const datasets1 = STAGE_META.to_mpei.map(stage => ({
+        label: stage.short,
+        backgroundColor: stage.color,
+        borderRadius: 4,
+        borderSkipped: false,
+        data: stratList.map(st => {
+          const vals = toMpei.filter(t => t.strategy === st.id).map(t => (t.stages[stage.key] || 0) / 60);
+          return Number(avg(vals).toFixed(1));
+        })
+      }));
+
+      const ctx1 = document.getElementById('canvas-stacked-strategies');
+      if (ctx1 && labels1.length) {
+        stackedChart = new Chart(ctx1, {
+          type: 'bar',
+          data: { labels: labels1, datasets: datasets1 },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                stacked: true,
+                grid: { color: 'rgba(255,255,255,0.06)' },
+                ticks: { color: '#A1A1AA', font: { size: 10 }, callback: v => `${v}м` }
+              },
+              y: {
+                stacked: true,
+                grid: { display: false },
+                ticks: { color: '#F4F4F5', font: { size: 11, weight: '600' } }
+              }
+            },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: '#D4D4D8', boxWidth: 9, boxHeight: 9, padding: 10, font: { size: 10 } }
+              },
+              tooltip: {
+                backgroundColor: '#16161E',
+                borderColor: 'rgba(255,255,255,0.12)',
+                borderWidth: 1,
+                callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.x} мин` }
+              }
+            }
+          }
+        });
+      }
+
+      // --- CHART 2: Bus Comparison (Avg Wait vs Avg Ride) ---
+      const dir = state.statsBusChartDir;
+      const dirTrips = state.trips.filter(t => t.direction === dir);
+      const waitKey = dir === 'to_mpei' ? 'wait_bus' : 'wait_bus_home';
+      const rideKey = dir === 'to_mpei' ? 'ride_bus' : 'ride_bus_home';
+
+      const busOrder = ['232', '205', '612', '200', 'other'].filter(b => dirTrips.some(t => t.busCategory === b));
+      const labels2 = busOrder.map(b => b === 'other' ? 'Другой' : `№${b}`);
+      const waitData = busOrder.map(b => {
+        const vals = dirTrips.filter(t => t.busCategory === b).map(t => (t.stages[waitKey] || 0) / 60);
+        return Number(avg(vals).toFixed(1));
+      });
+      const rideData = busOrder.map(b => {
+        const vals = dirTrips.filter(t => t.busCategory === b).map(t => (t.stages[rideKey] || 0) / 60);
+        return Number(avg(vals).toFixed(1));
+      });
+
+      const ctx2 = document.getElementById('canvas-bus-compare');
+      if (ctx2 && labels2.length) {
+        busChart = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: labels2,
+            datasets: [
+              {
+                label: 'Ожидание (мин)',
+                data: waitData,
+                backgroundColor: dir === 'to_home' ? '#EF4444' : '#F59E0B',
+                borderRadius: 7,
+                barPercentage: 0.72
+              },
+              {
+                label: 'Езда (мин)',
+                data: rideData,
+                backgroundColor: '#3B82F6',
+                borderRadius: 7,
+                barPercentage: 0.72
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: '#F4F4F5', font: { size: 11, weight: '600' } }
+              },
+              y: {
+                beginAtZero: true,
+                grid: { color: 'rgba(255,255,255,0.06)' },
+                ticks: { color: '#A1A1AA', font: { size: 10 }, callback: v => `${v}м` }
+              }
+            },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: '#D4D4D8', boxWidth: 10, boxHeight: 10, padding: 12, font: { size: 11 } }
+              },
+              tooltip: {
+                backgroundColor: '#16161E',
+                borderColor: 'rgba(255,255,255,0.12)',
+                borderWidth: 1,
+                callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y} мин` }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    /* =========================================================================
+       11. TAB 4: HISTORY & JSON BACKUP («ИСТОРИЯ»)
+       ========================================================================= */
+    function setHistoryDirFilter(f) {
+      state.historyDirFilter = f;
+      renderHistoryTab();
+    }
+
+    function setHistoryBusFilter(b) {
+      state.historyBusFilter = b;
+      renderHistoryTab();
+    }
+
+    function toggleTripCard(id) {
+      state.expandedTripId = state.expandedTripId === id ? null : id;
+      renderHistoryTab();
+    }
+
+    function confirmDeleteTrip(id) {
+      openConfirmModal({
+        title: 'Удалить поездку?',
+        msg: 'Запись будет удалена из истории, прогноза и графиков.',
+        okText: 'Удалить',
+        danger: true,
+        onOk: () => {
+          state.trips = state.trips.filter(t => t.id !== id);
+          if (state.expandedTripId === id) state.expandedTripId = null;
+          persistTrips();
+          updateChrome();
+          renderHistoryTab();
+          showToast('Поездка удалена', 'info');
+        }
+      });
+    }
+
+    function exportJSON() {
+      try {
+        const data = {
+          app: 'МЭИ Комьют',
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          trips: state.trips
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mpei-commute-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('JSON-бэкап сохранён', 'success');
+      } catch (e) {
+        showToast('Ошибка экспорта JSON', 'error');
+      }
+    }
+
+    function triggerImportJSON() {
+      const el = document.getElementById('json-import-file');
+      el.value = '';
+      el.click();
+    }
+
+    function handleImportJSON(evt) {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.trips) ? parsed.trips : null);
+          if (!list || !list.length) throw new Error('В файле не найдено поездок');
+          const valid = list.filter(t => t && t.direction && t.stages && t.startTime).map(t => ({
+            ...t,
+            totalSec: t.totalSec || Object.values(t.stages).reduce((a, b) => a + (Number(b) || 0), 0)
+          }));
+          if (!valid.length) throw new Error('Некорректный формат записей');
+          state.trips = valid;
+          state.isDemo = false;
+          localStorage.setItem(STORAGE_KEYS.IS_DEMO, 'false');
+          persistTrips();
+          updateChrome();
+          renderHistoryTab();
+          showToast(`Импортировано поездок: ${valid.length}`, 'success');
+        } catch (err) {
+          showToast('Ошибка импорта: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderHistoryTab() {
+      const container = document.getElementById('view-history');
+      const filtered = [...state.trips]
+        .filter(t => state.historyDirFilter === 'all' || t.direction === state.historyDirFilter)
+        .filter(t => state.historyBusFilter === 'all' || t.busCategory === state.historyBusFilter)
+        .sort((a, b) => b.startTime - a.startTime);
+
+      const busFilters = [
+        { id: 'all', label: 'Все авт.' },
+        { id: '232', label: '232' },
+        { id: '205', label: '205' },
+        { id: '612', label: '612' },
+        { id: '200', label: '200' },
+        { id: 'other', label: 'Другой' }
+      ];
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Direction Filter + Manual Add -->
+          <div class="flex items-center gap-2">
+            <div class="p-1 rounded-2xl bg-[#16161E] border border-white/[0.08] flex gap-1 flex-1">
+              ${[
+                { id: 'all', label: `Все (${state.trips.length})` },
+                { id: 'to_mpei', label: 'В МЭИ' },
+                { id: 'to_home', label: 'Домой' }
+              ].map(f => `
+                <button onclick="setHistoryDirFilter('${f.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold tap-btn ${state.historyDirFilter === f.id ? 'bg-[#3B82F6] text-white' : 'text-zinc-400'}">${f.label}</button>
+              `).join('')}
+            </div>
+            <button onclick="openManualModal()" class="px-3.5 py-2.5 rounded-2xl bg-[#10B981]/15 border border-[#10B981]/35 text-[#10B981] text-xs font-extrabold tap-btn shrink-0">
+              ＋ Вручную
+            </button>
+          </div>
+
+          <!-- Bus Filter Chips -->
+          <div class="flex gap-1.5 overflow-x-auto pb-1">
+            ${busFilters.map(bf => `
+              <button onclick="setHistoryBusFilter('${bf.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap border tap-btn ${state.historyBusFilter === bf.id ? 'bg-white text-black border-white' : 'bg-[#16161E] text-zinc-400 border-white/[0.08]'}">
+                ${bf.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Trip Cards -->
+          <div class="space-y-2.5">
+            ${filtered.length === 0 ? `
+              <div class="p-8 rounded-3xl bg-[#16161E] border border-white/[0.07] text-center space-y-2">
+                <div class="text-3xl">📒</div>
+                <h3 class="text-sm font-bold text-white">Записей не найдено</h3>
+                <p class="text-xs text-zinc-400">Попробуй сбросить фильтры или запиши новую поездку.</p>
+              </div>
+            ` : filtered.map(trip => {
+              const isToMpei = trip.direction === 'to_mpei';
+              const isOpen = state.expandedTripId === trip.id;
+              const stagesDef = STAGE_META[trip.direction];
+              const totalSec = trip.totalSec || 1;
+
+              const barSegments = stagesDef.map(st => {
+                const sec = trip.stages[st.key] || 0;
+                if (!sec) return '';
+                const pct = Math.max(2, (sec / totalSec) * 100);
+                return `<div style="width:${pct}%; background:${st.color}" class="h-full first:rounded-l-full last:rounded-r-full"></div>`;
+              }).join('');
+
+              const routeTitle = isToMpei
+                ? `${getStopName(trip.stopId, 'to_mpei')} → ${trip.isVeresaeva ? 'Вересаева → ' : ''}м. ${trip.metroHub}`
+                : `м. ${trip.metroHub} → ${getStopName(trip.homeStopId, 'to_home')}`;
+
+              return `
+                <div class="rounded-3xl bg-[#16161E] border overflow-hidden ${isOpen ? 'border-[#3B82F6]/45' : 'border-white/[0.07]'}">
+                  <button onclick="toggleTripCard('${trip.id}')" class="w-full text-left p-4 tap-btn">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${isToMpei ? 'bg-[#3B82F6]/15 text-[#60A5FA]' : 'bg-[#A855F7]/15 text-[#C084FC]'}">${isToMpei ? '🎓 В МЭИ' : '🏠 Домой'}</span>
+                          <span class="text-[10px] font-black px-2 py-0.5 rounded-md border ${getBusBadgeClass(trip.busCategory)}">${esc(trip.busDisplay)}</span>
+                          <span class="text-[11px] text-zinc-500">${fmtDateRu(trip.startTime)}</span>
+                        </div>
+                        <div class="text-sm font-bold text-white mt-1.5 truncate">${esc(routeTitle)}</div>
+                        <div class="flex items-center gap-2 mt-1 flex-wrap text-[11px] text-zinc-400">
+                          <span>🚇 ${esc(MPEI_STATIONS[trip.mpeiStation]?.short || 'Авиамоторная')}</span>
+                          ${trip.pace === 'rush' ? '<span class="text-[#FBBF24] font-semibold">⚡ Спешил</span>' : ''}
+                          ${trip.waitedClassmate && trip.stages.wait_classmate > 0 ? `<span class="text-[#FCA5A5] font-semibold">🤝 +${fmtMin1(trip.stages.wait_classmate)}м</span>` : ''}
+                        </div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <div class="text-base font-black text-white tabular-nums">${fmtHMM(trip.totalSec)}</div>
+                        <div class="text-[10px] text-zinc-500 mt-1">${isOpen ? 'Скрыть ▲' : 'Этапы ▼'}</div>
+                      </div>
+                    </div>
+
+                    <div class="mt-3 h-1.5 w-full rounded-full bg-[#0A0A0F] flex overflow-hidden gap-[1px]">
+                      ${barSegments}
+                    </div>
+                  </button>
+
+                  ${isOpen ? `
+                    <div class="px-4 pb-4 pt-2 border-t border-white/[0.06] bg-[#121219] space-y-2">
+                      ${stagesDef.map(st => {
+                        const sec = trip.stages[st.key] || 0;
+                        return `
+                          <div class="flex items-center justify-between text-xs py-1">
+                            <div class="flex items-center gap-2">
+                              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${st.color}"></span>
+                              <span class="text-zinc-300">${st.label}</span>
+                            </div>
+                            <span class="font-bold tabular-nums ${sec === 0 ? 'text-zinc-600' : 'text-white'}">${sec === 0 ? '—' : `${fmtMin1(sec)} мин (${fmtMMSS(sec)})`}</span>
+                          </div>
+                        `;
+                      }).join('')}
+
+                      <div class="pt-2 flex justify-end">
+                        <button onclick="confirmDeleteTrip('${trip.id}')" class="px-3 py-1.5 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/35 text-[#FCA5A5] text-xs font-bold tap-btn">
+                          🗑 Удалить поездку
+                        </button>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- JSON Backup Block -->
+          <div class="p-4 rounded-3xl bg-[#16161E] border border-white/[0.08] space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Резервная копия (JSON)</h3>
+              <p class="text-[11px] text-zinc-400">Сохраняй базу на iPhone или переноси между устройствами</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="exportJSON()" class="py-3 rounded-2xl bg-[#1E1E29] hover:bg-[#262635] border border-white/[0.08] text-xs font-bold text-white tap-btn">
+                ⬇ Экспорт JSON
+              </button>
+              <button onclick="triggerImportJSON()" class="py-3 rounded-2xl bg-[#1E1E29] hover:bg-[#262635] border border-white/[0.08] text-xs font-bold text-white tap-btn">
+                ⬆ Импорт JSON
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       12. MANUAL TRIP ENTRY MODAL
+       ========================================================================= */
+    function openManualModal() {
+      const now = new Date();
+      const localIso = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const dir = state.idleDirection || 'to_mpei';
+
+      state.manualDraft = {
+        direction: dir,
+        dateTimeLocal: localIso,
+        stopId: 'vitebskaya',
+        homeStopId: 'vitebskaya',
+        busCategory: '205',
+        customBus: '',
+        metroHubHome: 'Кунцевская',
+        mpeiStation: 'aviamotornaya',
+        pace: 'normal',
+        mins: defaultManualMinutes(dir, '205')
+      };
+
+      renderManualModal();
+      const modal = document.getElementById('manual-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function defaultManualMinutes(dir, busCat) {
+      if (dir === 'to_mpei') {
+        const is232 = busCat === '232';
+        const isRand = busCat === 'other';
+        return {
+          walk_to_stop: is232 ? 6 : 5,
+          wait_bus: is232 ? 5 : 7,
+          ride_bus: 13,
+          walk_to_metro: isRand ? 7 : 3.5,
+          ride_metro: is232 ? 34 : 37,
+          wait_classmate: 0,
+          walk_to_mpei: 10.5
+        };
+      }
+      return {
+        walk_to_metro_home: 10.5,
+        ride_metro_home: busCat === '232' ? 34 : 37,
+        walk_to_stop_home: busCat === 'other' ? 7 : 3.5,
+        wait_bus_home: busCat === '232' ? 6 : 16,
+        ride_bus_home: 14,
+        walk_home: 5
+      };
+    }
+
+    function closeManualModal() {
+      const modal = document.getElementById('manual-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateManualField(key, val) {
+      const d = state.manualDraft;
+      if (!d) return;
+      d[key] = val;
+      if (key === 'direction') {
+        d.mins = defaultManualMinutes(val, d.busCategory);
+      } else if (key === 'busCategory') {
+        if (val === '232') {
+          d.stopId = 'uprava';
+          d.homeStopId = 'uprava';
+          d.metroHubHome = 'Терехово';
+        } else if (val === 'other') {
+          d.homeStopId = 'veresaeva';
+          d.metroHubHome = 'Кунцевская';
+        } else {
+          d.metroHubHome = 'Кунцевская';
+        }
+        d.mins = defaultManualMinutes(d.direction, val);
+      }
+      renderManualModal();
+    }
+
+    function updateManualMin(stageKey, val) {
+      if (!state.manualDraft) return;
+      state.manualDraft.mins[stageKey] = Math.max(0, Number(val) || 0);
+      const total = Object.values(state.manualDraft.mins).reduce((a, b) => a + b, 0);
+      const el = document.getElementById('manual-total-lbl');
+      if (el) el.textContent = fmtHMM(total * 60);
+    }
+
+    function renderManualModal() {
+      const d = state.manualDraft;
+      const body = document.getElementById('manual-modal-body');
+      const isToMpei = d.direction === 'to_mpei';
+      const stagesDef = STAGE_META[d.direction];
+      const autoInfo = resolveBusAutoRoute(d.busCategory, d.customBus);
+      const totalMin = Object.values(d.mins).reduce((a, b) => a + (Number(b) || 0), 0);
+
+      body.innerHTML = `
+        <div class="p-1 rounded-xl bg-[#0A0A0F] border border-white/10 grid grid-cols-2 gap-1">
+          <button onclick="updateManualField('direction', 'to_mpei')" class="py-2 rounded-lg text-xs font-bold ${isToMpei ? 'bg-[#3B82F6] text-white' : 'text-zinc-400'}">🎓 В МЭИ</button>
+          <button onclick="updateManualField('direction', 'to_home')" class="py-2 rounded-lg text-xs font-bold ${!isToMpei ? 'bg-[#A855F7] text-white' : 'text-zinc-400'}">🏠 Домой</button>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Дата и время старта</label>
+          <input type="datetime-local" value="${d.dateTimeLocal}" onchange="state.manualDraft.dateTimeLocal=this.value" class="w-full bg-[#0A0A0F] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white font-semibold" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Автобус</label>
+            <select onchange="updateManualField('busCategory', this.value)" class="w-full bg-[#0A0A0F] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white font-semibold">
+              <option value="232" ${d.busCategory === '232' ? 'selected' : ''}>232 (→ Терехово)</option>
+              <option value="205" ${d.busCategory === '205' ? 'selected' : ''}>205 (→ Кунцевская)</option>
+              <option value="612" ${d.busCategory === '612' ? 'selected' : ''}>612 (→ Кунцевская)</option>
+              <option value="200" ${d.busCategory === '200' ? 'selected' : ''}>200 (→ Кунцевская)</option>
+              <option value="other" ${d.busCategory === 'other' ? 'selected' : ''}>Другой (→ Вересаева)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">${isToMpei ? 'Остановка посадки' : 'Остановка выхода'}</label>
+            <select onchange="state.manualDraft.${isToMpei ? 'stopId' : 'homeStopId'}=this.value" class="w-full bg-[#0A0A0F] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white font-semibold">
+              ${(isToMpei ? STOPS_TO_MPEI : STOPS_TO_HOME).map(st => `<option value="${st.id}" ${(isToMpei ? d.stopId : d.homeStopId) === st.id ? 'selected' : ''}>${st.short}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        ${d.busCategory === 'other' ? `
+          <input type="text" placeholder="Номер автобуса (необязательно)" value="${esc(d.customBus)}" oninput="state.manualDraft.customBus=this.value" class="w-full bg-[#0A0A0F] border border-[#A855F7]/40 rounded-xl px-3 py-2 text-xs text-white" />
+        ` : ''}
+
+        <!-- Auto-detected route hint -->
+        <div class="px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-between ${getBusBadgeClass(d.busCategory)}">
+          <span>Авто-определение:</span>
+          <span>${isToMpei ? (autoInfo.isVeresaeva ? 'Вересаева → м. Кунцевская' : `м. ${autoInfo.metroHub}`) : `м. ${d.metroHubHome}`}</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Метро у МЭИ</label>
+            <select onchange="state.manualDraft.mpeiStation=this.value" class="w-full bg-[#0A0A0F] border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-semibold">
+              <option value="aviamotornaya" ${d.mpeiStation === 'aviamotornaya' ? 'selected' : ''}>Авиамоторная</option>
+              <option value="lefortovo" ${d.mpeiStation === 'lefortovo' ? 'selected' : ''}>Лефортово (физра)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Темп ходьбы</label>
+            <select onchange="state.manualDraft.pace=this.value" class="w-full bg-[#0A0A0F] border border-white/10 rounded-xl px-3 py-2 text-xs text-white font-semibold">
+              <option value="normal" ${d.pace === 'normal' ? 'selected' : ''}>Обычный шаг</option>
+              <option value="rush" ${d.pace === 'rush' ? 'selected' : ''}>Спешу ⚡</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase text-zinc-400">Этапы (минуты)</span>
+            <span class="text-xs font-extrabold text-[#10B981]">Итого: <span id="manual-total-lbl">${fmtHMM(totalMin * 60)}</span></span>
+          </div>
+          ${stagesDef.map(st => `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#0A0A0F] border border-white/[0.06]">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${st.color}"></span>
+                <span class="text-xs font-semibold text-zinc-200 truncate">${st.label}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input type="number" min="0" max="180" step="0.5" value="${d.mins[st.key] ?? 0}" oninput="updateManualMin('${st.key}', this.value)" class="w-16 bg-[#16161E] border border-white/15 rounded-lg px-2 py-1 text-right text-sm font-bold text-white tabular-nums" />
+                <span class="text-[11px] text-zinc-500">м</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function saveManualTrip() {
+      const d = state.manualDraft;
+      if (!d) return;
+      const stagesDef = STAGE_META[d.direction];
+      const stagesSec = {};
+      let totalSec = 0;
+
+      stagesDef.forEach(st => {
+        const sec = Math.round((Number(d.mins[st.key]) || 0) * 60);
+        stagesSec[st.key] = sec;
+        totalSec += sec;
+      });
+
+      if (totalSec <= 0) {
+        showToast('Укажи время хотя бы для одного этапа', 'error');
+        return;
+      }
+
+      const resolved = resolveBusAutoRoute(d.busCategory, d.customBus);
+      const ts = d.dateTimeLocal ? new Date(d.dateTimeLocal).getTime() : Date.now();
+
+      const trip = {
+        id: 'trip_' + Date.now(),
+        direction: d.direction,
+        startTime: isNaN(ts) ? Date.now() : ts,
+        stopId: d.stopId,
+        homeStopId: d.homeStopId,
+        busCategory: resolved.busCategory,
+        busDisplay: resolved.busDisplay,
+        strategy: resolved.strategy,
+        metroHub: d.direction === 'to_mpei' ? resolved.metroHub : d.metroHubHome,
+        isVeresaeva: resolved.isVeresaeva,
+        mpeiStation: d.mpeiStation,
+        pace: d.pace,
+        waitedClassmate: d.direction === 'to_mpei' && (stagesSec.wait_classmate || 0) > 0,
+        stages: stagesSec,
+        totalSec
+      };
+
+      state.trips.unshift(trip);
+      persistTrips();
+      closeManualModal();
+      updateChrome();
+      renderActiveTab();
+      showToast(`Поездка добавлена (${fmtHMM(totalSec)})`, 'success');
+    }
+
+    /* =========================================================================
+       13. BOOTSTRAP
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      startLiveTicker();
+      switchTab('tracker');
+
+      // Instant re-sync when unlocking iPhone or returning to Safari PWA
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncLiveClocks();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
